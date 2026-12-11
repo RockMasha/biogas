@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { defaultAnimalKinds, isArticleAnimalId } from '@/shared/consts/dictionaries';
 import { createId } from '@/shared/helpers/id';
 import type { AnimalIcon, AnimalKind, AnimalKindId, AnimalParams } from '@/types';
+import { scenarioLoaded, scenarioReset } from '../../actions';
 
 export type AnimalCatalogState = {
   kinds: AnimalKind[];
@@ -56,6 +57,13 @@ export const animalCatalogSlice = createSlice({
       if (isArticleAnimalId(action.payload)) return;
       state.kinds = state.kinds.filter((k) => k.id !== action.payload);
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(scenarioLoaded, (state, action) => {
+        state.kinds = action.payload.animalKinds;
+      })
+      .addCase(scenarioReset, () => initialState);
   },
 });
 

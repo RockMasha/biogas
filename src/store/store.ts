@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { startPersistence } from './persistence';
 import { animalCatalogSlice } from './slice/animalCatalog/animalCatalogSlice';
 import { farmsSlice } from './slice/farms/farmsSlice';
 import { reactorsSlice } from './slice/reactors/reactorsSlice';
@@ -14,6 +15,8 @@ export const store = configureStore({
     ui: uiSlice.reducer,
   },
 });
+
+startPersistence(store);
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

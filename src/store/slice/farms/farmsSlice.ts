@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { farmColorAt } from '@/shared/consts/farmColors';
 import { createId } from '@/shared/helpers/id';
 import type { AnimalCounts, AnimalKindId, Farm, FarmId } from '@/types';
+import { scenarioLoaded, scenarioReset } from '../../actions';
 import { customKindRemoved } from '../animalCatalog/animalCatalogSlice';
 
 export type FarmsState = {
@@ -83,9 +84,14 @@ export const farmsSlice = createSlice({
   },
   extraReducers: (builder) => {
     // Видалений власний вид зникає з усіх ферм.
-    builder.addCase(customKindRemoved, (state, action) => {
-      for (const farm of state.items) farm.animals = withoutKind(farm.animals, action.payload);
-    });
+    builder
+      .addCase(customKindRemoved, (state, action) => {
+        for (const farm of state.items) farm.animals = withoutKind(farm.animals, action.payload);
+      })
+      .addCase(scenarioLoaded, (state, action) => {
+        state.items = action.payload.farms;
+      })
+      .addCase(scenarioReset, () => initialState);
   },
 });
 

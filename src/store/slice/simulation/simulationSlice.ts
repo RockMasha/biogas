@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { AllocationMode, Period, Season } from '@/types';
+import { scenarioLoaded, scenarioReset } from '../../actions';
 
 export type SimulationState = {
   period: Period;
@@ -40,6 +41,14 @@ export const simulationSlice = createSlice({
     scenarioRenamed: (state, action: PayloadAction<string>) => {
       state.scenarioName = action.payload;
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(scenarioLoaded, (_state, action) => ({
+        ...action.payload.simulation,
+        scenarioName: action.payload.name || DEFAULT_SCENARIO_NAME,
+      }))
+      .addCase(scenarioReset, () => initialState);
   },
 });
 

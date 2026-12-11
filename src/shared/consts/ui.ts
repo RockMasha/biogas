@@ -22,3 +22,8 @@ export const ENERGY_SCALE_HEADROOM = 1.1;
 
 /** Відносна ширина ємності реактора на мініілюстрації за розміром */
 export const REACTOR_ILLUSTRATION_SCALE = { small: 0.55, medium: 0.75, large: 1 } as const;
+
+/** «Доміки»: найбільше іконок одного виду біля будиночка (кількість ∝ N) */
+export const HOUSE_ICONS_MAX = 12;
+/** «Доміки»: найбільше бульбашок у реакторі (∝ біогазу) */
+export const REACTOR_BUBBLES_MAX = 8;

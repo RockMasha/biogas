@@ -170,3 +170,31 @@ export const Icon = ({ name, size = 'md', title }: IconProps) => (
     {paths[name]}
   </svg>
 );
+
+type IconGlyphProps = {
+  name: IconName;
+  x: number;
+  y: number;
+  size: number;
+  /** Колір ліній (CSS-змінна) */
+  color?: string;
+};
+
+/** Та сама іконка, але як вкладений <svg> для SVG-ілюстрацій (позиція x/y у координатах сцени). */
+export const IconGlyph = ({ name, x, y, size, color = 'currentColor' }: IconGlyphProps) => (
+  <svg
+    x={x}
+    y={y}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {paths[name]}
+  </svg>
+);

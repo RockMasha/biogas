@@ -4,6 +4,7 @@ import { reactorTypes } from '@/shared/consts/env';
 import { clampHrtDays } from '@/shared/helpers/biogas/reactors';
 import { createId } from '@/shared/helpers/id';
 import type { Reactor, ReactorId, ReactorSizeId, ReactorTypeId } from '@/types';
+import { scenarioLoaded, scenarioReset } from '../../actions';
 
 export type ReactorsState = {
   items: Reactor[];
@@ -93,6 +94,13 @@ export const reactorsSlice = createSlice({
         reactor.heated = action.payload.heated;
       }
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(scenarioLoaded, (state, action) => {
+        state.items = action.payload.reactors;
+      })
+      .addCase(scenarioReset, () => initialState);
   },
 });
 

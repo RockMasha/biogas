@@ -4,7 +4,8 @@ import { env } from '@/shared/consts/env';
 import { reactorHeatLossW } from '@/shared/helpers/biogas/heat';
 import { reactorGeometry } from '@/shared/helpers/biogas/reactors';
 import { simulateSystem, sumReactorResults } from '@/shared/helpers/biogas/system';
-import type { AnimalKindId, FarmId, ModelConstants, ReactorId } from '@/types';
+import type { ScenarioParts } from '@/shared/helpers/scenario';
+import type { AnimalKindId, FarmId, ModelConstants, ReactorId, SystemView } from '@/types';
 import type { AnimalCatalogState } from '../animalCatalog/animalCatalogSlice';
 import { selectAnimalKinds } from '../animalCatalog/selectors';
 import type { FarmsState } from '../farms/farmsSlice';
@@ -138,3 +139,27 @@ export const selectKindUsage = createSelector([selectFarms], (farms) => {
   }
   return usage;
 });
+
+/** Частини сценарію для збереження (без дати — її додає persistence). */
+export const selectScenarioParts = createSelector(
+  [
+    selectFarms,
+    selectReactors,
+    selectAnimalKinds,
+    (state: State) => state.simulation,
+    (state: State & { ui: { view: SystemView } }) => state.ui.view,
+  ],
+  (farms, reactors, animalKinds, simulation, view): ScenarioParts => ({
+    name: simulation.scenarioName,
+    farms,
+    reactors,
+    animalKinds,
+    simulation: {
+      period: simulation.period,
+      season: simulation.season,
+      allocation: simulation.allocation,
+      efficiencyOverride: simulation.efficiencyOverride,
+    },
+    view,
+  }),
+);

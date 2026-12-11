@@ -1,0 +1,273 @@
+@use '@/styles/mixins' as m;
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-bg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  @include m.text-ui;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.fullscreenScene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  > svg {
+    max-width: 100%;
+    max-height: 100%;
+  }
+}
+
+.info {
+  @include m.text-body;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-chip);
+  background: var(--color-overlay-chip);
+  color: var(--color-text);
+}
+
+// ---------- Сцена ----------
+.scene {
+  // Кольори сцени: світла (сторінка) і темна (повноекранний режим)
+  --scene-bg: var(--color-surface);
+  --scene-text: var(--color-text);
+  --scene-muted: var(--color-text-muted);
+  --scene-ground: #cfcfcf;
+  --scene-tank: #dedede;
+  --scene-window-off: #3d3d3d;
+  --scene-door: #3d3d3d;
+  --scene-snow: #ffffff;
+
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  font-family: var(--font-sans);
+}
+
+.dark {
+  --scene-bg: var(--color-overlay-bg);
+  --scene-text: #f2f2f2;
+  --scene-muted: var(--color-overlay-chip);
+  --scene-ground: #4a4a4a;
+  --scene-tank: #2f2f2f;
+  --scene-window-off: #1c1c1c;
+  --scene-door: #1c1c1c;
+}
+
+.sky {
+  fill: var(--scene-bg);
+}
+
+.ground {
+  stroke: var(--scene-ground);
+  stroke-width: 2;
+}
+
+.name {
+  fill: var(--scene-text);
+  font-size: 15px;
+  font-weight: var(--fw-ui);
+}
+
+.muted {
+  fill: var(--scene-muted);
+  font-size: 12px;
+}
+
+.count {
+  fill: var(--scene-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kLabel {
+  font-size: 13px;
+  font-weight: var(--fw-ui);
+  fill: var(--scene-muted);
+}
+
+.ok {
+  fill: var(--data-ok);
+}
+
+.warn {
+  fill: var(--data-warn);
+}
+
+.bad {
+  fill: var(--data-bad);
+}
+
+.wall {
+  filter: brightness(1.12);
+}
+
+.door {
+  fill: var(--scene-door);
+}
+
+.windowOff {
+  fill: var(--scene-window-off);
+}
+
+.windowOn {
+  fill: var(--data-electric);
+  opacity: var(--glow);
+  transition: opacity var(--duration-medium) ease;
+}
+
+.snowCap {
+  fill: var(--scene-snow);
+}
+
+// Реактор
+.tank {
+  fill: none;
+  stroke: var(--scene-muted);
+  stroke-width: 2;
+}
+
+.dome {
+  fill: var(--data-methane);
+}
+
+.level,
+.levelOver {
+  transition:
+    y var(--duration-medium) var(--ease-standard),
+    height var(--duration-medium) var(--ease-standard);
+}
+
+.level {
+  fill: var(--data-manure);
+}
+
+.levelOver {
+  fill: var(--data-bad);
+}
+
+.bubble {
+  fill: var(--data-methane);
+  opacity: 0;
+  transform-box: fill-box;
+  animation: bubble 2.4s ease-in infinite;
+}
+
+.steam {
+  fill: none;
+  stroke: var(--scene-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+  animation: steam 3.2s ease-in-out infinite;
+}
+
+.flame {
+  fill: var(--data-heat);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flicker 1.4s ease-in-out infinite alternate;
+}
+
+.flameLabel {
+  fill: var(--data-heat);
+  font-size: 12px;
+  font-weight: var(--fw-ui);
+}
+
+.heap {
+  fill: var(--data-manure);
+}
+
+.heapLabel {
+  fill: var(--data-bad);
+  font-size: 12px;
+  font-weight: var(--fw-ui);
+}
+
+.snowflake {
+  fill: var(--scene-snow);
+  stroke: var(--scene-ground);
+  stroke-width: 0.5;
+  animation: snow linear infinite;
+}
+
+// Пауза анімації (кнопка в повноекранному режимі)
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.12);
+  }
+}
+
+@keyframes snow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--scene-height));
+  }
+}

@@ -1,0 +1,58 @@
+@use '@/styles/mixins' as m;
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: min(420px, calc(100vw - 2 * var(--page-padding)));
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface);
+  animation: toast-in var(--duration-medium) var(--ease-standard);
+}
+
+.icon {
+  display: inline-flex;
+  padding-top: 2px;
+}
+
+.success .icon {
+  color: var(--data-ok);
+}
+
+.error .icon {
+  color: var(--data-bad);
+}
+
+.info .icon {
+  color: var(--color-text-muted);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  @include m.text-body;
+}
+
+.details {
+  @include m.text-small;
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  max-height: 160px;
+  overflow-y: auto;
+  color: var(--color-text-muted);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

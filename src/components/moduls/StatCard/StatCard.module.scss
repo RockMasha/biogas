@@ -2,6 +2,7 @@
 
 .card {
   margin: 0;
+  min-width: 0;
 }
 
 .label {
@@ -13,21 +14,30 @@
 }
 
 .marker {
+  flex-shrink: 0;
   width: var(--space-2);
   height: var(--space-2);
   border-radius: var(--radius-round);
 }
 
+// Число не розривається, а одиниця переноситься на новий рядок, якщо колонка вузька —
+// значення ніколи не обрізається краєм зони.
 .value {
   margin: 0;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.number {
   white-space: nowrap;
 }
 
 .unit {
   @include m.text-body;
+  display: inline-block;
   margin-left: var(--space-1);
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .hint {
@@ -43,10 +53,14 @@
 }
 
 .row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-3);
+
+  .label {
+    white-space: nowrap;
+  }
 
   .value {
     text-align: right;
