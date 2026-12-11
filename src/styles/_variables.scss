@@ -1,0 +1,75 @@
+// Дизайн-токени. Компоненти використовують лише ці CSS-змінні.
+:root,
+[data-theme='dark'] {
+  // Поверхні
+  --color-bg: #0e1110;
+  --color-surface: #161b19;
+  --color-surface-raised: #1e2522;
+  --color-border: #2c3531;
+  --color-text: #eef2ef;
+  --color-text-muted: #9aa8a1;
+
+  // Кольори домену
+  --color-biomass: #4cc47a;
+  --color-electricity: #f5b400;
+  --color-manure: #a7744a;
+  --color-methane: #4cb8e6;
+  --color-heating: #ff6a3d;
+
+  // Статуси
+  --color-ok: #4cc47a;
+  --color-warn: #f5b400;
+  --color-danger: #ff5a5a;
+
+  // Кольори ферм
+  --color-farm-1: #4cc47a;
+  --color-farm-2: #4cb8e6;
+  --color-farm-3: #c58cf2;
+  --color-farm-4: #f59b4c;
+  --color-farm-5: #f2d24c;
+  --color-farm-6: #f27ca8;
+
+  // Типографіка
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --font-size-xxl: 2.5rem;
+
+  // Відступи й радіуси
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --transition-fast: 150ms ease;
+}
+
+[data-theme='light'] {
+  --color-bg: #f5f6f2;
+  --color-surface: #ffffff;
+  --color-surface-raised: #eef0ea;
+  --color-border: #d9ddd4;
+  --color-text: #121614;
+  --color-text-muted: #56625b;
+
+  --color-biomass: #1f8a4c;
+  --color-electricity: #b07f00;
+  --color-manure: #7a4f2c;
+  --color-methane: #1b7fae;
+  --color-heating: #d1461b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+  }
+}
