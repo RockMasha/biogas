@@ -2,17 +2,15 @@ import type { ReactNode } from 'react';
 import styles from './Header.module.scss';
 
 type HeaderProps = {
-  /** Перемикачі періоду й сезону під вордмарком */
+  /** Перемикачі періоду й сезону */
   controls?: ReactNode;
 };
 
-/** Шапка: великий вордмарк Oswald і групи плашок (DESIGN.md, розділ 6). */
+/** Шапка: назва (для скрінрідерів), підзаголовок і групи плашок періоду/сезону. */
 export const Header = ({ controls }: HeaderProps) => (
   <header className={styles.header}>
-    <h1 className={styles.wordmark}>
-      BIOGRID UA
-      <span className={styles.subtitle}>цифрова модель біогазової системи господарств</span>
-    </h1>
+    <h1 className={styles.srTitle}>BioGrid UA</h1>
+    <p className={styles.subtitle}>BioGrid UA · цифрова модель біогазової системи господарств</p>
     {controls && <div className={styles.controls}>{controls}</div>}
   </header>
 );

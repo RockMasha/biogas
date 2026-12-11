@@ -29,7 +29,7 @@ export const ReactorList = () => {
         <h2 id="reactors-title" className={styles.title}>
           Реактори
         </h2>
-        <Button size="sm" onClick={() => dispatch(reactorAdded())}>
+        <Button variant="accent" size="sm" onClick={() => dispatch(reactorAdded())}>
           <Icon name="plus" size="sm" />
           Додати
         </Button>

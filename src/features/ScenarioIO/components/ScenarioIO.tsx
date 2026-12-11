@@ -60,7 +60,7 @@ export const ScenarioIO = () => {
   return (
     <div className={styles.io}>
       <div className={styles.row}>
-        <Button size="sm" onClick={save}>
+        <Button variant="accent" size="sm" onClick={save}>
           Зберегти сценарій (JSON)
         </Button>
         <Button size="sm" onClick={() => fileRef.current?.click()}>

@@ -34,7 +34,7 @@ export const FarmList = () => {
         <h2 id="farms-title" className={styles.title}>
           Господарства
         </h2>
-        <Button size="sm" onClick={() => dispatch(farmAdded())}>
+        <Button variant="accent" size="sm" onClick={() => dispatch(farmAdded())}>
           <Icon name="plus" size="sm" />
           Додати
         </Button>

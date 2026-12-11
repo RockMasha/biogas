@@ -7,18 +7,13 @@
   padding: calc(var(--floating-bar-height) + var(--space-5)) var(--page-padding) var(--space-5);
 }
 
-.wordmark {
-  @include m.text-display;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
+.srTitle {
+  @include m.visually-hidden;
 }
 
 .subtitle {
   @include m.text-body;
-  display: block;
-  margin-top: var(--space-2);
-  font-family: var(--font-sans);
-  text-transform: none;
+  color: var(--color-text-muted);
 }
 
 .controls {

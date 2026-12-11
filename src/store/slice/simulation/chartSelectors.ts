@@ -22,7 +22,9 @@ export const selectChartData = createSelector(
       period: result.period,
       season: result.season,
       heatingActive: result.heatingActive,
-      heatingExceedsProduction: result.warnings.heatingExceedsProduction,
+      // Без тварин попередження про обігрів — шум (достатньо «немає тварин»)
+      heatingExceedsProduction:
+        result.warnings.heatingExceedsProduction && !result.warnings.noAnimals,
       system: [
         {
           id: 'produced',

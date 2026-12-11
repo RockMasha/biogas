@@ -43,7 +43,17 @@
 }
 
 .active {
-  background: var(--color-surface-active);
+  background: var(--color-accent);
+}
+
+// Основна дія (Додати, Зберегти) — світло-зелена плашка
+.accent {
+  @include m.chip-surface;
+  background: var(--color-accent);
+
+  &:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
 }
 
 .fullWidth {

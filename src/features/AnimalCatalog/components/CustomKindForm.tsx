@@ -126,7 +126,7 @@ export const CustomKindForm = () => {
         «власне джерело».
       </p>
       <div className={styles.cardActions}>
-        <Button type="submit" size="sm">
+        <Button variant="accent" type="submit" size="sm">
           <Icon name="plus" size="sm" />
           Додати вид
         </Button>

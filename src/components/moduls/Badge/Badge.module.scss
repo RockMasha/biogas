@@ -11,7 +11,11 @@
   white-space: nowrap;
 }
 
-.article,
+.article {
+  color: var(--color-text);
+  background: var(--color-accent);
+}
+
 .reference {
   color: var(--color-text);
 }
