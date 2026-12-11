@@ -1,0 +1,80 @@
+import type {
+  AnimalIcon,
+  AnimalKind,
+  ArticleAnimalId,
+  Period,
+  ReactorSizeId,
+  ReactorTypeId,
+  Season,
+} from '@/types';
+import { animalDefaults } from './env';
+
+/** Підписи й іконки 4 видів зі статті [A]. Числові параметри — з .env. */
+const articleAnimalMeta: Record<ArticleAnimalId, { name: string; icon: AnimalIcon }> = {
+  cattle: { name: 'ВРХ', icon: 'cow' },
+  pigs: { name: 'Свині', icon: 'pig' },
+  poultry: { name: 'Птиця', icon: 'chicken' },
+  sheepGoats: { name: 'Вівці та кози', icon: 'sheep' },
+};
+
+export const ARTICLE_ANIMAL_IDS: readonly ArticleAnimalId[] = [
+  'cattle',
+  'pigs',
+  'poultry',
+  'sheepGoats',
+];
+
+export const ARTICLE_SOURCE = '[A] Vaskina et al., SSRN 5115686';
+
+/** Довідник видів за замовчуванням: 4 види зі статті. */
+export const defaultAnimalKinds: AnimalKind[] = ARTICLE_ANIMAL_IDS.map((id) => ({
+  id,
+  ...articleAnimalMeta[id],
+  ...animalDefaults[id],
+  origin: 'article',
+  source: ARTICLE_SOURCE,
+}));
+
+export const isArticleAnimalId = (id: string): id is ArticleAnimalId =>
+  (ARTICLE_ANIMAL_IDS as readonly string[]).includes(id);
+
+export const REACTOR_TYPE_IDS: readonly ReactorTypeId[] = [
+  'coveredLagoon',
+  'plugFlow',
+  'cstr',
+  'fixedFilm',
+  'dryFermentation',
+];
+
+export const reactorTypeLabels: Record<ReactorTypeId, string> = {
+  coveredLagoon: 'Накрита лагуна',
+  plugFlow: 'Витіснювальний',
+  cstr: 'Повного перемішування',
+  fixedFilm: 'З фіксованою плівкою',
+  dryFermentation: 'Суха ферментація',
+};
+
+export const REACTOR_SIZE_IDS: readonly ReactorSizeId[] = ['small', 'medium', 'large'];
+
+export const reactorSizeLabels: Record<ReactorSizeId, string> = {
+  small: 'Малий',
+  medium: 'Середній',
+  large: 'Великий',
+};
+
+export const periodLabels: Record<Period, string> = {
+  day: 'День',
+  month: 'Місяць',
+  year: 'Рік',
+};
+
+export const seasonLabels: Record<Season, string> = {
+  winter: 'Зима',
+  spring: 'Весна',
+  summer: 'Літо',
+  autumn: 'Осінь',
+};
+
+/** Тип і розмір реактора за замовчуванням (docs/REQUIREMENTS.md, розділ 4). */
+export const DEFAULT_REACTOR_TYPE: ReactorTypeId = 'cstr';
+export const DEFAULT_REACTOR_SIZE: ReactorSizeId = 'medium';

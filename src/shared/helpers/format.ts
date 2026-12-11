@@ -1,0 +1,102 @@
+import { KWH_PER_MWH, PERCENT, W_PER_KW } from '@/shared/consts/units';
+import type { Period } from '@/types';
+
+// Єдине місце форматування чисел для UI: uk-UA, пробіли між розрядами, «—» для відсутніх значень.
+
+export const EMPTY_VALUE = '—';
+const LOCALE = 'uk-UA';
+/** Крок між префіксами кіло → мега → гіга */
+const PREFIX_STEP = 1000;
+
+const formatters = new Map<number, Intl.NumberFormat>();
+const getFormatter = (fractionDigits: number): Intl.NumberFormat => {
+  const cached = formatters.get(fractionDigits);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: fractionDigits,
+  });
+  formatters.set(fractionDigits, formatter);
+  return formatter;
+};
+
+const isPresent = (value: number | null | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+/** Скільки знаків після коми: великі числа — цілі, малі — точніше. */
+const autoDigits = (value: number): number => {
+  const abs = Math.abs(value);
+  if (abs >= 100) return 0;
+  if (abs >= 10) return 1;
+  return 2;
+};
+
+export const formatNumber = (value: number | null | undefined, fractionDigits?: number): string =>
+  isPresent(value) ? getFormatter(fractionDigits ?? autoDigits(value)).format(value) : EMPTY_VALUE;
+
+export const formatInteger = (value: number | null | undefined): string => formatNumber(value, 0);
+
+/** Суфікс одиниці періоду. */
+export const periodSuffix: Record<Period, string> = {
+  day: '/добу',
+  month: '/міс',
+  year: '/рік',
+};
+
+const withUnit = (text: string, unit: string, period?: Period): string =>
+  text === EMPTY_VALUE ? EMPTY_VALUE : `${text} ${unit}${period ? periodSuffix[period] : ''}`;
+
+/** Вибір префікса: значення ділиться на 1000, поки ≥ 1000 і є наступна одиниця. */
+const scaleWithUnits = (value: number, units: readonly string[]): [number, string] => {
+  let scaled = value;
+  let index = 0;
+  while (Math.abs(scaled) >= PREFIX_STEP && index < units.length - 1) {
+    scaled /= PREFIX_STEP;
+    index += 1;
+  }
+  return [scaled, units[index] ?? ''];
+};
+
+const ENERGY_UNITS = ['кВт·год', 'МВт·год', 'ГВт·год'] as const;
+const POWER_UNITS_FROM_W = ['Вт', 'кВт', 'МВт'] as const;
+
+/** Енергія з автопрефіксом: кВт·год → МВт·год → ГВт·год. */
+export const formatEnergy = (kWh: number | null | undefined, period?: Period): string => {
+  if (!isPresent(kWh)) return EMPTY_VALUE;
+  const [scaled, unit] = scaleWithUnits(kWh, ENERGY_UNITS);
+  return withUnit(formatNumber(scaled), unit, period);
+};
+
+/** Потужність з Вт: Вт → кВт → МВт. */
+export const formatPowerW = (watts: number | null | undefined): string => {
+  if (!isPresent(watts)) return EMPTY_VALUE;
+  const [scaled, unit] = scaleWithUnits(watts, POWER_UNITS_FROM_W);
+  return withUnit(formatNumber(scaled), unit);
+};
+
+export const formatPowerKW = (kW: number | null | undefined): string =>
+  isPresent(kW) ? formatPowerW(kW * W_PER_KW) : EMPTY_VALUE;
+
+/** Маса гною, т (за період, якщо передано). */
+export const formatMass = (tonnes: number | null | undefined, period?: Period): string =>
+  withUnit(formatNumber(tonnes), 'т', period);
+
+export const formatVolume = (m3: number | null | undefined): string =>
+  withUnit(formatNumber(m3), 'м³');
+
+export const formatArea = (m2: number | null | undefined): string =>
+  withUnit(formatNumber(m2), 'м²');
+
+export const formatDays = (days: number | null | undefined): string =>
+  withUnit(formatNumber(days), 'діб');
+
+/** Відсоток із числа у % (K = 87.3 → «87 %»). */
+export const formatPercent = (percent: number | null | undefined, fractionDigits = 0): string =>
+  isPresent(percent) ? `${formatNumber(percent, fractionDigits)} %` : EMPTY_VALUE;
+
+/** Відсоток із частки 0–1 (0.873 → «87 %»). */
+export const formatShare = (share: number | null | undefined, fractionDigits = 0): string =>
+  isPresent(share) ? formatPercent(share * PERCENT, fractionDigits) : EMPTY_VALUE;
+
+/** Енергія в МВт·год без автопрефікса (для формул і таблиць з фіксованою одиницею). */
+export const kWhToMWh = (kWh: number): number => kWh / KWH_PER_MWH;
