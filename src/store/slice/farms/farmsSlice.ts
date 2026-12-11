@@ -8,25 +8,20 @@ export type FarmsState = {
   items: Farm[];
 };
 
-export type FarmDraft = {
-  name?: string;
-  animals?: AnimalCounts;
-  consumptionKWhPerYear?: number;
-};
-
 const FARM_NAME_PREFIX = 'Господарство';
 const COPY_SUFFIX = '(копія)';
 
-const makeFarm = (index: number, draft: FarmDraft = {}): Farm => ({
-  id: createId('farm'),
-  name: draft.name ?? `${FARM_NAME_PREFIX} ${index + 1}`,
+/** Нове господарство — порожнє, з назвою «Господарство N». */
+const makeEmptyFarm = (id: FarmId, index: number): Farm => ({
+  id,
+  name: `${FARM_NAME_PREFIX} ${index + 1}`,
   color: farmColorAt(index),
-  animals: { ...draft.animals },
-  consumptionKWhPerYear: draft.consumptionKWhPerYear ?? 0,
+  animals: {},
+  consumptionKWhPerYear: 0,
 });
 
 const initialState: FarmsState = {
-  items: [makeFarm(0)],
+  items: [makeEmptyFarm(createId('farm'), 0)],
 };
 
 const withoutKind = (animals: AnimalCounts, kindId: AnimalKindId): AnimalCounts =>
@@ -39,19 +34,25 @@ export const farmsSlice = createSlice({
   name: 'farms',
   initialState,
   reducers: {
-    farmAdded: (state, action: PayloadAction<FarmDraft | undefined>) => {
-      state.items.push(makeFarm(state.items.length, action.payload));
+    farmAdded: {
+      reducer: (state, action: PayloadAction<{ id: FarmId }>) => {
+        state.items.push(makeEmptyFarm(action.payload.id, state.items.length));
+      },
+      prepare: () => ({ payload: { id: createId('farm') } }),
     },
-    farmCloned: (state, action: PayloadAction<FarmId>) => {
-      const source = findFarm(state, action.payload);
-      if (!source) return;
-      state.items.push({
-        ...makeFarm(state.items.length, {
+    farmCloned: {
+      reducer: (state, action: PayloadAction<{ id: FarmId; sourceId: FarmId }>) => {
+        const source = findFarm(state, action.payload.sourceId);
+        if (!source) return;
+        state.items.push({
+          ...source,
+          id: action.payload.id,
           name: `${source.name} ${COPY_SUFFIX}`,
-          animals: source.animals,
-          consumptionKWhPerYear: source.consumptionKWhPerYear,
-        }),
-      });
+          color: farmColorAt(state.items.length),
+          animals: { ...source.animals },
+        });
+      },
+      prepare: (sourceId: FarmId) => ({ payload: { id: createId('farm'), sourceId } }),
     },
     farmRemoved: (state, action: PayloadAction<FarmId>) => {
       state.items = state.items.filter((f) => f.id !== action.payload);

@@ -1,0 +1,56 @@
+@use '@/styles/mixins' as m;
+
+.group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-surface);
+  border-radius: var(--radius-chip);
+}
+
+.options {
+  display: inline-flex;
+  background: var(--color-surface);
+  border-radius: var(--radius-chip);
+  overflow: hidden;
+}
+
+.option {
+  @include m.reset-button;
+  @include m.focus-ring;
+  transition: background-color var(--duration-fast) ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+  }
+}
+
+.checked,
+.checked:hover:not(:disabled) {
+  background: var(--color-surface-active);
+}
+
+.md {
+  .label,
+  .option {
+    @include m.text-ui;
+    padding: var(--space-3) var(--space-5);
+  }
+}
+
+.sm {
+  .label,
+  .option {
+    @include m.text-body;
+    padding: var(--space-2) var(--space-3);
+  }
+}

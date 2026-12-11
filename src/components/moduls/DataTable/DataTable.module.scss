@@ -1,0 +1,96 @@
+@use '@/styles/mixins' as m;
+
+.scroller {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  thead th {
+    @include m.text-body;
+    font-weight: var(--fw-ui);
+    padding: var(--space-4) var(--space-2);
+    background: var(--color-surface);
+    text-align: left;
+    white-space: nowrap;
+    vertical-align: bottom;
+
+    &:first-child {
+      border-radius: var(--radius-chip) 0 0 var(--radius-chip);
+    }
+
+    &:last-child {
+      border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+    }
+  }
+
+  tbody td {
+    @include m.text-body;
+    letter-spacing: var(--ls-row);
+    padding: var(--space-2);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    transition: background-color var(--duration-fast) ease;
+
+    &:hover {
+      background: var(--color-surface);
+    }
+  }
+
+  tfoot td {
+    font-family: var(--font-display);
+    font-weight: var(--fw-display);
+    font-size: var(--fs-ui);
+    padding: var(--space-4) var(--space-2) var(--space-2);
+    white-space: nowrap;
+  }
+}
+
+.caption {
+  @include m.text-ui;
+  padding-bottom: var(--space-3);
+  text-align: left;
+}
+
+.table .right {
+  text-align: right;
+}
+
+.sortButton {
+  @include m.reset-button;
+  @include m.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: inherit;
+  text-align: inherit;
+  border-radius: var(--radius-chip);
+}
+
+.sortIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+  opacity: 0.4;
+  transition: transform var(--duration-fast) ease;
+}
+
+.sortActive {
+  opacity: 1;
+  color: var(--color-text);
+}
+
+.asc {
+  transform: rotate(180deg);
+}
+
+.empty {
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: var(--space-5);
+}

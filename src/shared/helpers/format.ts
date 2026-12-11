@@ -60,6 +60,34 @@ const scaleWithUnits = (value: number, units: readonly string[]): [number, strin
 const ENERGY_UNITS = ['кВт·год', 'МВт·год', 'ГВт·год'] as const;
 const POWER_UNITS_FROM_W = ['Вт', 'кВт', 'МВт'] as const;
 
+/** Число й одиниця окремо — для великих метрик, де одиниця дрібнішим шрифтом. */
+export type FormattedParts = {
+  value: string;
+  unit: string;
+};
+
+const unitWithPeriod = (unit: string, period?: Period): string =>
+  `${unit}${period ? periodSuffix[period] : ''}`;
+
+export const energyParts = (kWh: number | null | undefined, period?: Period): FormattedParts => {
+  if (!isPresent(kWh)) return { value: EMPTY_VALUE, unit: '' };
+  const [scaled, unit] = scaleWithUnits(kWh, ENERGY_UNITS);
+  return { value: formatNumber(scaled), unit: unitWithPeriod(unit, period) };
+};
+
+export const massParts = (tonnes: number | null | undefined, period?: Period): FormattedParts =>
+  isPresent(tonnes)
+    ? { value: formatNumber(tonnes), unit: unitWithPeriod('т', period) }
+    : { value: EMPTY_VALUE, unit: '' };
+
+export const percentParts = (percent: number | null | undefined): FormattedParts =>
+  isPresent(percent)
+    ? { value: formatNumber(percent, 0), unit: '%' }
+    : { value: EMPTY_VALUE, unit: '' };
+
+/** Одиниця енергії для заголовків таблиць (без числа). */
+export const energyUnitLabel = (period: Period): string => unitWithPeriod(ENERGY_UNITS[0], period);
+
 /** Енергія з автопрефіксом: кВт·год → МВт·год → ГВт·год. */
 export const formatEnergy = (kWh: number | null | undefined, period?: Period): string => {
   if (!isPresent(kWh)) return EMPTY_VALUE;
@@ -100,3 +128,17 @@ export const formatShare = (share: number | null | undefined, fractionDigits = 0
 
 /** Енергія в МВт·год без автопрефікса (для формул і таблиць з фіксованою одиницею). */
 export const kWhToMWh = (kWh: number): number => kWh / KWH_PER_MWH;
+
+/** Частка 0–1 → «87» + «%». */
+export const shareParts = (share: number | null | undefined): FormattedParts =>
+  isPresent(share) ? percentParts(share * PERCENT) : { value: EMPTY_VALUE, unit: '' };
+
+/** Потужність із Вт з автопрефіксом: число й одиниця окремо. */
+export const powerParts = (watts: number | null | undefined): FormattedParts => {
+  if (!isPresent(watts)) return { value: EMPTY_VALUE, unit: '' };
+  const [scaled, unit] = scaleWithUnits(watts, POWER_UNITS_FROM_W);
+  return { value: formatNumber(scaled), unit };
+};
+
+export const volumeParts = (m3: number | null | undefined): FormattedParts =>
+  isPresent(m3) ? { value: formatNumber(m3), unit: 'м³' } : { value: EMPTY_VALUE, unit: '' };

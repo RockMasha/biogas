@@ -3,8 +3,8 @@ import { REACTOR_SIZE_IDS } from '@/shared/consts/dictionaries';
 import { env } from '@/shared/consts/env';
 import { reactorHeatLossW } from '@/shared/helpers/biogas/heat';
 import { reactorGeometry } from '@/shared/helpers/biogas/reactors';
-import { simulateSystem } from '@/shared/helpers/biogas/system';
-import type { ModelConstants } from '@/types';
+import { simulateSystem, sumReactorResults } from '@/shared/helpers/biogas/system';
+import type { AnimalKindId, FarmId, ModelConstants, ReactorId } from '@/types';
 import type { AnimalCatalogState } from '../animalCatalog/animalCatalogSlice';
 import { selectAnimalKinds } from '../animalCatalog/selectors';
 import type { FarmsState } from '../farms/farmsSlice';
@@ -61,5 +61,69 @@ export const selectReactorSizeReference = createSelector([selectModelConstants],
     const size = constants.reactorSizes[sizeId];
     const geometry = reactorGeometry(size, constants.heat);
     return { size, geometry, winterHeatLoss: reactorHeatLossW(geometry, constants.heat, true) };
+  }),
+);
+
+export const selectReactorTotals = createSelector([selectReactorResults], sumReactorResults);
+
+export const selectFarmResultById = (state: State, id: FarmId | null) =>
+  id === null ? undefined : selectFarmResults(state).find((f) => f.id === id);
+
+export const selectReactorResultById = (state: State, id: ReactorId | null) =>
+  id === null ? undefined : selectReactorResults(state).find((r) => r.id === id);
+
+export type EnergyFormulaTerm = {
+  kindId: AnimalKindId;
+  name: string;
+  count: number;
+  manureTPerYear: number;
+  biogasM3PerT: number;
+  methaneShare: number;
+};
+
+/** Дані для формули E (F1–F4, R12, N1, N2) з підставленими числами. */
+export const selectEnergyFormula = createSelector(
+  [selectAnimalKinds, selectSystemResult, selectModelConstants],
+  (kinds, result, constants) => ({
+    period: result.period,
+    terms: result.species.flatMap((species): EnergyFormulaTerm[] => {
+      const kind = kinds.find((k) => k.id === species.kindId);
+      return kind
+        ? [
+            {
+              kindId: kind.id,
+              name: kind.name,
+              count: species.count,
+              manureTPerYear: kind.manureTPerYear,
+              biogasM3PerT: kind.biogasM3PerT,
+              methaneShare: kind.methaneShare,
+            },
+          ]
+        : [];
+    }),
+    methaneEnergyKWhPerM3: constants.energy.methaneEnergyKWhPerM3,
+    efficiency: constants.energy.chpElectricEfficiency,
+    totals: result.totals,
+    heatingActive: result.heatingActive,
+  }),
+);
+
+/** Реактор для формули обігріву: відкритий у редакторі → перший з обігрівом → перший. */
+export const selectFormulaReactor = (
+  state: State & { ui: { editingReactorId: ReactorId | null } },
+) => {
+  const reactors = selectReactorResults(state);
+  const editingId = state.ui.editingReactorId;
+  return reactors.find((r) => r.id === editingId) ?? reactors.find((r) => r.heated) ?? reactors[0];
+};
+
+/** Константи для формули обігріву H1–H3. */
+export const selectHeatFormulaConstants = createSelector(
+  [selectModelConstants, selectSystemResult],
+  (constants, result) => ({
+    heat: constants.heat,
+    hoursInDay: constants.period.hoursInDay,
+    winterDays: result.winterDays,
+    period: result.period,
   }),
 );

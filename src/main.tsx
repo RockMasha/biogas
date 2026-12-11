@@ -2,6 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { EnvErrorScreen } from '@/components/layout/EnvErrorScreen';
 import { isEnvValidationError } from '@/types';
+// Шрифти локально (офлайн-режим на захисті), docs/DESIGN.md, розділ 3
+import '@fontsource/inter-tight/500.css';
+import '@fontsource/inter-tight/600.css';
+import '@fontsource/oswald/600.css';
+import '@fontsource/oswald/700.css';
 import './styles/global.scss';
 
 const container = document.getElementById('root');

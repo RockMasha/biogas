@@ -1,0 +1,106 @@
+@use '@/styles/mixins' as m;
+
+.gauge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  --gauge-color: var(--data-max);
+}
+
+.ok {
+  --gauge-color: var(--data-ok);
+}
+
+.warn {
+  --gauge-color: var(--data-warn);
+}
+
+.bad {
+  --gauge-color: var(--data-bad);
+}
+
+.svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--color-surface);
+}
+
+.arc {
+  stroke: var(--gauge-color);
+  transition: stroke var(--duration-fast) ease;
+}
+
+.center {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  text-align: center;
+}
+
+.value {
+  font-family: var(--font-display);
+  font-weight: var(--fw-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.unit {
+  color: var(--color-text-muted);
+}
+
+.caption {
+  @include m.text-small;
+  flex-basis: 100%;
+  color: var(--gauge-color);
+}
+
+.large {
+  width: 200px;
+  height: 200px;
+
+  .track,
+  .arc {
+    stroke-width: 3;
+  }
+
+  .value {
+    font-size: var(--fs-metric);
+    line-height: var(--lh-metric);
+    letter-spacing: var(--ls-metric);
+  }
+
+  .unit {
+    @include m.text-ui;
+    margin-left: var(--space-1);
+  }
+}
+
+.ring {
+  width: 48px;
+  height: 48px;
+
+  .track,
+  .arc {
+    stroke-width: 6;
+  }
+
+  .value {
+    font-size: var(--fs-small);
+  }
+
+  .unit {
+    font-size: var(--fs-small);
+  }
+}

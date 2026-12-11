@@ -1,77 +1,68 @@
-import { reactorSizeLabels } from '@/shared/consts/dictionaries';
-import {
-  formatArea,
-  formatEnergy,
-  formatMass,
-  formatPercent,
-  formatPowerW,
-  formatShare,
-  formatVolume,
-} from '@/shared/helpers/format';
-import {
-  selectPeriod,
-  selectReactorSizeReference,
-  selectSystemTotals,
-  useAppSelector,
-} from '@/store';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { FloatingBar } from '@/components/layout/FloatingBar';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
+import { ViewSwitcher, type ViewOption } from '@/components/moduls/ViewSwitcher';
+import { AllocationSettings } from '@/features/AllocationSettings';
+import { PeriodSeasonSwitcher } from '@/features/PeriodSeasonSwitcher';
+import { selectView, useAppDispatch, useAppSelector, viewSet } from '@/store';
+import type { SystemView } from '@/types';
+import { EditorPanel } from '@/widgets/EditorPanel';
+import { FarmList } from '@/widgets/FarmList';
+import { FormulaPanel } from '@/widgets/FormulaPanel';
+import { ReactorList } from '@/widgets/ReactorList';
+import { SystemSummary } from '@/widgets/SystemSummary';
+import { TableView } from '@/widgets/TableView';
 import styles from './SystemPage.module.scss';
 
-/** Етап 1: тимчасова сторінка для ручної перевірки математики. Повний UI — етап 2. */
+const SOON = 'Зʼявиться в наступних етапах';
+
+const VIEW_OPTIONS: ViewOption<SystemView>[] = [
+  { value: 'schema', label: 'Схема', icon: 'schema', disabled: true, hint: SOON },
+  { value: 'houses', label: 'Доміки', icon: 'house', disabled: true, hint: SOON },
+  { value: 'charts', label: 'Графіки', icon: 'chart', disabled: true, hint: SOON },
+  { value: 'table', label: 'Таблиця', icon: 'table' },
+];
+
+/** Єдина сторінка застосунку: три зони + плаваючі меню (docs/DESIGN.md, розділ 6). */
 export const SystemPage = () => {
-  const period = useAppSelector(selectPeriod);
-  const totals = useAppSelector(selectSystemTotals);
-  const sizes = useAppSelector(selectReactorSizeReference);
+  const dispatch = useAppDispatch();
+  const view = useAppSelector(selectView);
 
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>BioGrid UA</h1>
-      <p className={styles.lead}>
-        Цифрова модель біогазової системи господарств. Інтерфейс — у розробці.
-      </p>
-
-      <section className={styles.section}>
-        <h2>Розміри реакторів — тепловтрати взимку</h2>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Розмір</th>
-              <th>V</th>
-              <th>A накриття</th>
-              <th>Q</th>
-              <th>Частка накриття</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sizes.map(({ size, geometry, winterHeatLoss }) => (
-              <tr key={size.id}>
-                <td>{reactorSizeLabels[size.id]}</td>
-                <td>{formatVolume(geometry.volumeM3)}</td>
-                <td>{formatArea(geometry.coverAreaM2)}</td>
-                <td>{formatPowerW(winterHeatLoss.totalW)}</td>
-                <td>{formatShare(winterHeatLoss.coverShare)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className={styles.section}>
-        <h2>Система</h2>
-        <dl className={styles.stats}>
-          <dt>E</dt>
-          <dd>{formatEnergy(totals.producedKWh, period)}</dd>
-          <dt>E_max</dt>
-          <dd>{formatEnergy(totals.maxKWh, period)}</dd>
-          <dt>E_обігр</dt>
-          <dd>{formatEnergy(totals.heatingKWh, period)}</dd>
-          <dt>E_нетто</dt>
-          <dd>{formatEnergy(totals.netKWh, period)}</dd>
-          <dt>M</dt>
-          <dd>{formatMass(totals.manureT, period)}</dd>
-          <dt>K</dt>
-          <dd>{formatPercent(totals.selfSufficiencyPercent)}</dd>
-        </dl>
-      </section>
-    </main>
+    <AppLayout
+      floating={
+        <FloatingBar label="Налаштування системи">
+          <AllocationSettings />
+        </FloatingBar>
+      }
+      header={<Header controls={<PeriodSeasonSwitcher />} />}
+      left={
+        <div className={styles.left}>
+          <FarmList />
+          <ReactorList />
+        </div>
+      }
+      center={
+        <div className={styles.center}>
+          <div key={view} className={styles.view}>
+            {view === 'table' && <TableView />}
+          </div>
+          <FormulaPanel />
+        </div>
+      }
+      right={<SystemSummary />}
+      footer={<Footer />}
+      overlays={
+        <>
+          <ViewSwitcher
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={(value) => dispatch(viewSet(value))}
+          />
+          <EditorPanel />
+        </>
+      }
+    />
   );
 };

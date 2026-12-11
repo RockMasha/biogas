@@ -182,6 +182,8 @@ export type SystemTotals = {
   surplusManureT: number;
   /** E_повн — якби весь гній переробили */
   fullElectricityKWh: number;
+  /** E_повн за рік — для формули F4 у панелі формул */
+  fullElectricityKWhPerYear: number;
   producedKWh: number;
   maxKWh: number | null;
   heatingKWh: number;
@@ -349,6 +351,7 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
       processedT: p(distribution.processedTPerYear),
       surplusManureT,
       fullElectricityKWh: p(herd.fullElectricityKWhPerYear),
+      fullElectricityKWhPerYear: herd.fullElectricityKWhPerYear,
       producedKWh,
       maxKWh: toPeriodOrNull(maxKWhPerYear, period, season, periodConstants),
       heatingKWh,
@@ -369,5 +372,35 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
       heatingExceedsProduction: sufficiency.heatingExceedsProduction,
       liquidOnlyReactor: reactors.some((r) => r.typeId === LIQUID_ONLY_TYPE),
     },
+  };
+};
+
+export type ReactorTotals = {
+  volumeM3: number;
+  /** null, якщо жоден реактор не має пропускної здатності */
+  capacityT: number | null;
+  inflowT: number;
+  processedT: number;
+  surplusT: number;
+  /** Σ M_r / Σ M_max */
+  loadShare: number | null;
+  heatLossW: number;
+  heatingKWh: number;
+};
+
+/** Підсумковий рядок таблиці реакторів. */
+export const sumReactorResults = (reactors: readonly ReactorResult[]): ReactorTotals => {
+  const sum = (pick: (r: ReactorResult) => number) => reactors.reduce((acc, r) => acc + pick(r), 0);
+  const capacity = sum((r) => r.capacityT ?? 0);
+  const inflow = sum((r) => r.inflowT);
+  return {
+    volumeM3: sum((r) => r.geometry.volumeM3),
+    capacityT: reactors.length > 0 ? capacity : null,
+    inflowT: inflow,
+    processedT: sum((r) => r.processedT),
+    surplusT: sum((r) => r.surplusT),
+    loadShare: safeRatio(inflow, capacity),
+    heatLossW: sum((r) => r.winterHeatLoss.totalW),
+    heatingKWh: sum((r) => r.heatingKWh),
   };
 };

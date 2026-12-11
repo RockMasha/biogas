@@ -1,0 +1,68 @@
+@use '@/styles/mixins' as m;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  @include m.text-ui;
+}
+
+.badges {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.heat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.toggle {
+  @include m.reset-button;
+  @include m.focus-ring;
+  @include m.text-body;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  border-radius: var(--radius-chip);
+  color: var(--color-text-muted);
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.chevron {
+  display: inline-flex;
+  transition: transform var(--duration-medium) var(--ease-standard);
+}
+
+.open {
+  transform: rotate(180deg);
+}
+
+.heatBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.note {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}

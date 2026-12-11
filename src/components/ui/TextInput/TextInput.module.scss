@@ -1,0 +1,25 @@
+@use '@/styles/mixins' as m;
+
+.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.md {
+  @include m.text-body;
+}
+
+.lg {
+  @include m.text-ui;
+}
+
+.invalid {
+  outline: 2px solid var(--data-bad);
+}

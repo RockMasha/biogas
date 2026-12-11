@@ -1,0 +1,75 @@
+@use '@/styles/mixins' as m;
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.label {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.title {
+  @include m.text-ui;
+}
+
+.hint {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.error {
+  @include m.text-small;
+  color: var(--data-bad);
+}
+
+.colors {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.swatch {
+  @include m.reset-button;
+  @include m.focus-ring;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-round);
+  transition: transform var(--duration-fast) ease;
+
+  &:hover {
+    transform: scale(1.1);
+  }
+}
+
+.swatchActive {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.addKinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.consumptionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}

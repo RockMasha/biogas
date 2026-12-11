@@ -1,0 +1,29 @@
+@use '@/styles/mixins' as m;
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: calc(var(--floating-bar-height) + var(--space-5)) var(--page-padding) var(--space-5);
+}
+
+.wordmark {
+  @include m.text-display;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.subtitle {
+  @include m.text-body;
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-sans);
+  text-transform: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

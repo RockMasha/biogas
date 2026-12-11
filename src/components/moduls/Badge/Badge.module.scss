@@ -1,0 +1,23 @@
+@use '@/styles/mixins' as m;
+
+.badge {
+  @include m.text-small;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.article,
+.reference {
+  color: var(--color-text);
+}
+
+.needsCheck,
+.notForSolid {
+  color: var(--color-text);
+  background: var(--color-surface-active);
+}

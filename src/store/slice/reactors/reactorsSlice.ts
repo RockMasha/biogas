@@ -9,29 +9,24 @@ export type ReactorsState = {
   items: Reactor[];
 };
 
-export type ReactorDraft = {
-  name?: string;
-  typeId?: ReactorTypeId;
-  sizeId?: ReactorSizeId;
-};
-
 const REACTOR_NAME_PREFIX = 'Реактор';
 const COPY_SUFFIX = '(копія)';
 
-const makeReactor = (index: number, draft: ReactorDraft = {}): Reactor => {
-  const type = reactorTypes[draft.typeId ?? DEFAULT_REACTOR_TYPE];
+/** Новий реактор — середній, повного перемішування, HRT за замовчуванням. */
+const makeDefaultReactor = (id: ReactorId, index: number): Reactor => {
+  const type = reactorTypes[DEFAULT_REACTOR_TYPE];
   return {
-    id: createId('reactor'),
-    name: draft.name ?? `${REACTOR_NAME_PREFIX} ${index + 1}`,
+    id,
+    name: `${REACTOR_NAME_PREFIX} ${index + 1}`,
     typeId: type.id,
-    sizeId: draft.sizeId ?? DEFAULT_REACTOR_SIZE,
+    sizeId: DEFAULT_REACTOR_SIZE,
     hrtDays: type.hrtDefaultDays,
     heated: type.heated,
   };
 };
 
 const initialState: ReactorsState = {
-  items: [makeReactor(0)],
+  items: [makeDefaultReactor(createId('reactor'), 0)],
 };
 
 const findReactor = (state: ReactorsState, id: ReactorId): Reactor | undefined =>
@@ -41,17 +36,23 @@ export const reactorsSlice = createSlice({
   name: 'reactors',
   initialState,
   reducers: {
-    reactorAdded: (state, action: PayloadAction<ReactorDraft | undefined>) => {
-      state.items.push(makeReactor(state.items.length, action.payload));
+    reactorAdded: {
+      reducer: (state, action: PayloadAction<{ id: ReactorId }>) => {
+        state.items.push(makeDefaultReactor(action.payload.id, state.items.length));
+      },
+      prepare: () => ({ payload: { id: createId('reactor') } }),
     },
-    reactorCloned: (state, action: PayloadAction<ReactorId>) => {
-      const source = findReactor(state, action.payload);
-      if (!source) return;
-      state.items.push({
-        ...source,
-        id: createId('reactor'),
-        name: `${source.name} ${COPY_SUFFIX}`,
-      });
+    reactorCloned: {
+      reducer: (state, action: PayloadAction<{ id: ReactorId; sourceId: ReactorId }>) => {
+        const source = findReactor(state, action.payload.sourceId);
+        if (!source) return;
+        state.items.push({
+          ...source,
+          id: action.payload.id,
+          name: `${source.name} ${COPY_SUFFIX}`,
+        });
+      },
+      prepare: (sourceId: ReactorId) => ({ payload: { id: createId('reactor'), sourceId } }),
     },
     reactorRemoved: (state, action: PayloadAction<ReactorId>) => {
       state.items = state.items.filter((r) => r.id !== action.payload);

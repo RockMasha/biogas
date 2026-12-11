@@ -1,0 +1,96 @@
+@use '@/styles/mixins' as m;
+
+.scale {
+  margin: 0;
+}
+
+.bar {
+  position: relative;
+  height: var(--line-scale);
+  margin: var(--space-3) 0;
+  border-radius: var(--line-scale);
+  background: var(--color-surface-active);
+}
+
+.produced {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--pos) * 100%);
+  border-radius: var(--line-scale);
+  background: var(--data-electric);
+  transition: width var(--duration-medium) var(--ease-standard);
+}
+
+.heating {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--from) * 100%);
+  width: calc((var(--to) - var(--from)) * 100%);
+  background: var(--data-heat);
+  border-radius: 0 var(--line-scale) var(--line-scale) 0;
+  transition:
+    left var(--duration-medium) var(--ease-standard),
+    width var(--duration-medium) var(--ease-standard);
+}
+
+%tick {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  left: calc(var(--pos) * 100%);
+  width: 0;
+  transform: translateX(-1px);
+  transition: left var(--duration-medium) var(--ease-standard);
+}
+
+.demandTick {
+  @extend %tick;
+  border-left: 2px solid var(--color-text);
+}
+
+.maxTick {
+  @extend %tick;
+  border-left: 2px dashed var(--data-max);
+}
+
+.legend {
+  @include m.text-small;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.key {
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--line-thin);
+}
+
+.keyDemand {
+  height: var(--space-3);
+  width: 0;
+  border-left: 2px solid var(--color-text);
+}
+
+.keyProduced {
+  background: var(--data-electric);
+}
+
+.keyMax {
+  height: var(--space-3);
+  width: 0;
+  border-left: 2px dashed var(--data-max);
+}
+
+.keyHeating {
+  background: var(--data-heat);
+}

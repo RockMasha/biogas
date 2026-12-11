@@ -1,0 +1,28 @@
+@use '@/styles/mixins' as m;
+
+.alert {
+  @include m.text-small;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface);
+}
+
+.icon {
+  display: inline-flex;
+  padding-top: 1px;
+}
+
+.warn .icon {
+  color: var(--data-warn);
+}
+
+.bad .icon {
+  color: var(--data-bad);
+}
+
+.info .icon {
+  color: var(--color-text-muted);
+}

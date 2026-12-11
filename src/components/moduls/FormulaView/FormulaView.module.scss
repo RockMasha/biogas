@@ -1,0 +1,29 @@
+.formula {
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--color-text);
+
+  :global(.katex-display) {
+    margin: 0;
+    text-align: left;
+  }
+
+  :global(.katex) {
+    font-size: 1.15em;
+  }
+
+  // Доданки — сірі; доданок, що змінюється, — жирний чорний (DESIGN.md 5.10).
+  :global(.term) {
+    color: var(--color-text-muted);
+    transition: color var(--duration-fast) ease;
+  }
+
+  :global(.termActive) {
+    color: var(--color-text);
+    font-weight: var(--fw-display-bold);
+  }
+
+  :global(.result) {
+    color: var(--color-text);
+  }
+}

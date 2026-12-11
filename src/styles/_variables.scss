@@ -1,75 +1,109 @@
-// Дизайн-токени. Компоненти використовують лише ці CSS-змінні.
-:root,
-[data-theme='dark'] {
-  // Поверхні
-  --color-bg: #0e1110;
-  --color-surface: #161b19;
-  --color-surface-raised: #1e2522;
-  --color-border: #2c3531;
-  --color-text: #eef2ef;
-  --color-text-muted: #9aa8a1;
+// Дизайн-токени за docs/DESIGN.md. Компоненти використовують лише ці CSS-змінні.
+:root {
+  // --- Інтерфейс (монохром) ---
+  --color-bg: #ffffff;
+  --color-text: #000000;
+  --color-text-muted: #808080;
+  --color-surface: #f5f5f5;
+  --color-surface-hover: #ececec;
+  --color-surface-active: #e2e2e2;
+  --color-chip-glass: rgba(200, 200, 200, 0.75);
+  --color-round-button: rgba(230, 230, 230, 0.9);
+  --gradient-glass: linear-gradient(90deg, #c8c9cb 0%, #f2f2f2 70%, rgba(255, 255, 255, 0.6) 100%);
+  --color-divider: #e6e6e6;
+  --color-overlay-bg: #000000;
+  --color-overlay-chip: #bdbdbd;
+  --color-focus: #000000;
 
-  // Кольори домену
-  --color-biomass: #4cc47a;
-  --color-electricity: #f5b400;
-  --color-manure: #a7744a;
-  --color-methane: #4cb8e6;
-  --color-heating: #ff6a3d;
+  // --- Дані (лише графіки, схема, ілюстрації, датчики) ---
+  --data-manure: #7a5c45;
+  --data-biomass: #5e7d5a;
+  --data-methane: #5b7c8a;
+  --data-electric: #c9a227;
+  --data-heat: #d9480f;
+  --data-ok: #2f7d4f;
+  --data-warn: #b8860b;
+  --data-bad: #e10600;
+  --data-max: #808080;
 
-  // Статуси
-  --color-ok: #4cc47a;
-  --color-warn: #f5b400;
-  --color-danger: #ff5a5a;
+  // Кольори господарств (приглушені, у тій самій «плівковій» гамі)
+  --data-farm-1: #5e7d5a;
+  --data-farm-2: #5b7c8a;
+  --data-farm-3: #7a5c45;
+  --data-farm-4: #8a6f9e;
+  --data-farm-5: #a0893c;
+  --data-farm-6: #9e5f6b;
 
-  // Кольори ферм
-  --color-farm-1: #4cc47a;
-  --color-farm-2: #4cb8e6;
-  --color-farm-3: #c58cf2;
-  --color-farm-4: #f59b4c;
-  --color-farm-5: #f2d24c;
-  --color-farm-6: #f27ca8;
+  // --- Типографіка ---
+  --font-sans: 'Inter Tight', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
 
-  // Типографіка
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-md: 1rem;
-  --font-size-lg: 1.25rem;
-  --font-size-xl: 1.75rem;
-  --font-size-xxl: 2.5rem;
+  --fs-display: clamp(64px, 12vw, 200px);
+  --fs-metric: clamp(40px, 5vw, 72px);
+  --fs-row: 28px;
+  --fs-ui: 20px;
+  --fs-body: 16px;
+  --fs-small: 13px;
+  --fs-chip: 14px;
 
-  // Відступи й радіуси
+  --lh-display: 0.9;
+  --lh-metric: 1;
+  --lh-row: 1.4;
+  --lh-ui: 1.2;
+  --lh-body: 1.4;
+  --lh-small: 1.3;
+
+  --ls-display: -0.01em;
+  --ls-metric: -0.02em;
+  --ls-row: -0.03em;
+  --ls-ui: -0.02em;
+  --ls-body: -0.01em;
+
+  --fw-text: 500;
+  --fw-ui: 600;
+  --fw-display: 600;
+  --fw-display-bold: 700;
+
+  // --- Форми й відступи ---
+  --radius-chip: 6px;
+  --radius-card: 12px;
+  --radius-round: 50%;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --space-6: 32px;
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --space-6: 40px;
 
-  --transition-fast: 150ms ease;
-}
+  --page-padding: 24px;
+  --zone-gap: 24px;
+  --zone-side-width: 300px;
 
-[data-theme='light'] {
-  --color-bg: #f5f6f2;
-  --color-surface: #ffffff;
-  --color-surface-raised: #eef0ea;
-  --color-border: #d9ddd4;
-  --color-text: #121614;
-  --color-text-muted: #56625b;
+  --line-thin: 3px;
+  --line-gauge: 6px;
+  --line-scale: 8px;
+  --blur-chip: 8px;
+  --blur-bar: 12px;
 
-  --color-biomass: #1f8a4c;
-  --color-electricity: #b07f00;
-  --color-manure: #7a4f2c;
-  --color-methane: #1b7fae;
-  --color-heating: #d1461b;
+  --round-button-size: 36px;
+  --floating-bar-width: 340px;
+  --floating-bar-height: 60px;
+  --drawer-width: 440px;
+
+  // --- Рух ---
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 150ms;
+  --duration-medium: 250ms;
+  --duration-view: 200ms;
+  --duration-count: 300ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --transition-fast: 0ms;
+    --duration-fast: 0ms;
+    --duration-medium: 0ms;
+    --duration-view: 0ms;
+    --duration-count: 0ms;
   }
 }

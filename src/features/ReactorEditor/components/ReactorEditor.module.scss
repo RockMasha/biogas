@@ -1,0 +1,51 @@
+@use '@/styles/mixins' as m;
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.label {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.title {
+  @include m.text-ui;
+}
+
+.hint {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.error {
+  @include m.text-small;
+  color: var(--data-bad);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sizeCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}

@@ -1,0 +1,22 @@
+@use '@/styles/mixins' as m;
+
+.chip {
+  @include m.ellipsis;
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-chip);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-ui);
+  line-height: var(--lh-small);
+  color: var(--color-text);
+}
+
+.glass {
+  background: var(--color-chip-glass);
+  backdrop-filter: blur(var(--blur-chip));
+}
+
+.overlay {
+  background: var(--color-overlay-chip);
+}

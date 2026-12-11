@@ -1,48 +1,74 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { FarmId, ReactorId, SystemView, Theme } from '@/types';
-import { farmRemoved } from '../farms/farmsSlice';
-import { reactorRemoved } from '../reactors/reactorsSlice';
+import type { AnimalKindId, FarmId, ReactorId, SystemView } from '@/types';
+import { farmAdded, farmAnimalCountSet, farmCloned, farmRemoved } from '../farms/farmsSlice';
+import { reactorAdded, reactorCloned, reactorRemoved } from '../reactors/reactorsSlice';
 
 export type UiState = {
-  selectedFarmId: FarmId | null;
-  selectedReactorId: ReactorId | null;
+  /** Ферма, відкрита в редакторі (null — редактор закрито) */
+  editingFarmId: FarmId | null;
+  /** Реактор, відкритий у редакторі */
+  editingReactorId: ReactorId | null;
+  /** Вид тварин, кількість якого змінили останнім (підсвітка доданка у формулі) */
+  lastChangedKindId: AnimalKindId | null;
   view: SystemView;
-  theme: Theme;
 };
 
 const initialState: UiState = {
-  selectedFarmId: null,
-  selectedReactorId: null,
+  editingFarmId: null,
+  editingReactorId: null,
+  lastChangedKindId: null,
   view: 'table',
-  theme: 'dark',
 };
 
 export const uiSlice = createSlice({
   name: 'ui',
   initialState,
   reducers: {
-    farmSelected: (state, action: PayloadAction<FarmId | null>) => {
-      state.selectedFarmId = action.payload;
+    farmEditorOpened: (state, action: PayloadAction<FarmId>) => {
+      state.editingFarmId = action.payload;
+      state.editingReactorId = null;
     },
-    reactorSelected: (state, action: PayloadAction<ReactorId | null>) => {
-      state.selectedReactorId = action.payload;
+    reactorEditorOpened: (state, action: PayloadAction<ReactorId>) => {
+      state.editingReactorId = action.payload;
+      state.editingFarmId = null;
+    },
+    editorClosed: (state) => {
+      state.editingFarmId = null;
+      state.editingReactorId = null;
     },
     viewSet: (state, action: PayloadAction<SystemView>) => {
       state.view = action.payload;
     },
-    themeToggled: (state) => {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    },
   },
   extraReducers: (builder) => {
     builder
+      // Нове або клоноване господарство/реактор одразу відкривається в редакторі.
+      .addCase(farmAdded, (state, action) => {
+        state.editingFarmId = action.payload.id;
+        state.editingReactorId = null;
+      })
+      .addCase(farmCloned, (state, action) => {
+        state.editingFarmId = action.payload.id;
+        state.editingReactorId = null;
+      })
+      .addCase(reactorAdded, (state, action) => {
+        state.editingReactorId = action.payload.id;
+        state.editingFarmId = null;
+      })
+      .addCase(reactorCloned, (state, action) => {
+        state.editingReactorId = action.payload.id;
+        state.editingFarmId = null;
+      })
       .addCase(farmRemoved, (state, action) => {
-        if (state.selectedFarmId === action.payload) state.selectedFarmId = null;
+        if (state.editingFarmId === action.payload) state.editingFarmId = null;
       })
       .addCase(reactorRemoved, (state, action) => {
-        if (state.selectedReactorId === action.payload) state.selectedReactorId = null;
+        if (state.editingReactorId === action.payload) state.editingReactorId = null;
+      })
+      .addCase(farmAnimalCountSet, (state, action) => {
+        state.lastChangedKindId = action.payload.kindId;
       });
   },
 });
 
-export const { farmSelected, reactorSelected, viewSet, themeToggled } = uiSlice.actions;
+export const { farmEditorOpened, reactorEditorOpened, editorClosed, viewSet } = uiSlice.actions;

@@ -1,0 +1,14 @@
+@use '@/styles/mixins' as m;
+
+.switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hint {
+  @include m.text-small;
+  color: var(--color-text-muted);
+  border-bottom: 1px dotted currentColor;
+}

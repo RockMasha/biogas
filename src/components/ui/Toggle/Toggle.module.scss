@@ -1,0 +1,49 @@
+@use '@/styles/mixins' as m;
+
+.toggle {
+  @include m.reset-button;
+  @include m.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-chip);
+
+  &:disabled {
+    color: var(--color-text-muted);
+  }
+}
+
+.track {
+  --toggle-w: 40px;
+  --toggle-h: 22px;
+  --toggle-pad: 3px;
+  position: relative;
+  width: var(--toggle-w);
+  height: var(--toggle-h);
+  border-radius: var(--toggle-h);
+  background: var(--color-surface-active);
+  transition: background-color var(--duration-fast) ease;
+}
+
+.thumb {
+  position: absolute;
+  top: var(--toggle-pad);
+  left: var(--toggle-pad);
+  width: calc(var(--toggle-h) - 2 * var(--toggle-pad));
+  height: calc(var(--toggle-h) - 2 * var(--toggle-pad));
+  border-radius: var(--radius-round);
+  background: var(--color-bg);
+  transition: transform var(--duration-fast) ease;
+}
+
+.on {
+  background: var(--color-text);
+
+  .thumb {
+    transform: translateX(calc(var(--toggle-w) - var(--toggle-h)));
+  }
+}
+
+.label {
+  @include m.text-body;
+}

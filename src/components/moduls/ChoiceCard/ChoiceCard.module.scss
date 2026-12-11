@@ -1,0 +1,40 @@
+@use '@/styles/mixins' as m;
+
+.card {
+  @include m.reset-button;
+  @include m.chip-surface;
+  @include m.focus-ring;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  text-align: left;
+}
+
+.selected,
+.selected:hover:not(:disabled) {
+  background: var(--color-surface-active);
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+.title {
+  @include m.text-body;
+  font-weight: var(--fw-ui);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.body {
+  @include m.text-small;
+  display: block;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

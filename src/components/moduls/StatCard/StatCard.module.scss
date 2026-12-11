@@ -1,0 +1,58 @@
+@use '@/styles/mixins' as m;
+
+.card {
+  margin: 0;
+}
+
+.label {
+  @include m.text-small;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.marker {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-round);
+}
+
+.value {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.unit {
+  @include m.text-body;
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.hint {
+  @include m.text-small;
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.metric {
+  .number {
+    @include m.text-metric;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  .value {
+    text-align: right;
+  }
+
+  .number {
+    @include m.text-ui;
+  }
+}

@@ -1,0 +1,40 @@
+@use '@/styles/mixins' as m;
+
+.wrapper {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border-radius: var(--radius-chip);
+  outline: 1px solid transparent;
+
+  &:focus-within {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.invalid {
+  outline: 2px solid var(--data-bad);
+}
+
+.input {
+  @include m.text-body;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.unit {
+  @include m.text-small;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}

@@ -1,0 +1,81 @@
+@use '@/styles/mixins' as m;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-card);
+}
+
+.media {
+  position: relative;
+  height: 112px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.active .media {
+  background: var(--color-surface-active);
+}
+
+.mediaButton {
+  @include m.reset-button;
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.chip {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-2));
+}
+
+.open {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  @include m.text-ui;
+  @include m.ellipsis;
+}
+
+.meta {
+  @include m.text-body;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.indicator {
+  flex-shrink: 0;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}

@@ -1,0 +1,54 @@
+.app {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: var(--zone-side-width) minmax(0, 1fr) var(--zone-side-width);
+  grid-template-areas: 'left center right';
+  align-items: start;
+  gap: var(--zone-gap);
+  padding: 0 var(--page-padding);
+}
+
+.left {
+  grid-area: left;
+  min-width: 0;
+}
+
+.center {
+  grid-area: center;
+  min-width: 0;
+}
+
+.right {
+  grid-area: right;
+  min-width: 0;
+  position: sticky;
+  top: var(--space-5);
+}
+
+// Планшет: результати під поданням
+@media (max-width: 1279px) {
+  .zones {
+    grid-template-columns: var(--zone-side-width) minmax(0, 1fr);
+    grid-template-areas:
+      'left center'
+      'left right';
+  }
+
+  .right {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .zones {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'right'
+      'left'
+      'center';
+  }
+}
