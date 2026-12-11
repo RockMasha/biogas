@@ -8,6 +8,8 @@ export type UiState = {
   editingFarmId: FarmId | null;
   /** Реактор, відкритий у редакторі */
   editingReactorId: ReactorId | null;
+  /** Довідник видів тварин відкрито в бічній панелі */
+  catalogOpen: boolean;
   /** Вид тварин, кількість якого змінили останнім (підсвітка доданка у формулі) */
   lastChangedKindId: AnimalKindId | null;
   view: SystemView;
@@ -16,6 +18,7 @@ export type UiState = {
 const initialState: UiState = {
   editingFarmId: null,
   editingReactorId: null,
+  catalogOpen: false,
   lastChangedKindId: null,
   view: 'table',
 };
@@ -27,14 +30,22 @@ export const uiSlice = createSlice({
     farmEditorOpened: (state, action: PayloadAction<FarmId>) => {
       state.editingFarmId = action.payload;
       state.editingReactorId = null;
+      state.catalogOpen = false;
     },
     reactorEditorOpened: (state, action: PayloadAction<ReactorId>) => {
       state.editingReactorId = action.payload;
       state.editingFarmId = null;
+      state.catalogOpen = false;
+    },
+    catalogOpened: (state) => {
+      state.catalogOpen = true;
+      state.editingFarmId = null;
+      state.editingReactorId = null;
     },
     editorClosed: (state) => {
       state.editingFarmId = null;
       state.editingReactorId = null;
+      state.catalogOpen = false;
     },
     viewSet: (state, action: PayloadAction<SystemView>) => {
       state.view = action.payload;
@@ -46,18 +57,22 @@ export const uiSlice = createSlice({
       .addCase(farmAdded, (state, action) => {
         state.editingFarmId = action.payload.id;
         state.editingReactorId = null;
+        state.catalogOpen = false;
       })
       .addCase(farmCloned, (state, action) => {
         state.editingFarmId = action.payload.id;
         state.editingReactorId = null;
+        state.catalogOpen = false;
       })
       .addCase(reactorAdded, (state, action) => {
         state.editingReactorId = action.payload.id;
         state.editingFarmId = null;
+        state.catalogOpen = false;
       })
       .addCase(reactorCloned, (state, action) => {
         state.editingReactorId = action.payload.id;
         state.editingFarmId = null;
+        state.catalogOpen = false;
       })
       .addCase(farmRemoved, (state, action) => {
         if (state.editingFarmId === action.payload) state.editingFarmId = null;
@@ -71,4 +86,5 @@ export const uiSlice = createSlice({
   },
 });
 
-export const { farmEditorOpened, reactorEditorOpened, editorClosed, viewSet } = uiSlice.actions;
+export const { farmEditorOpened, reactorEditorOpened, catalogOpened, editorClosed, viewSet } =
+  uiSlice.actions;

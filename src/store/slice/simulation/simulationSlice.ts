@@ -7,13 +7,18 @@ export type SimulationState = {
   allocation: AllocationMode;
   /** η, заданий користувачем; null — значення з .env */
   efficiencyOverride: number | null;
+  /** Назва сценарію — у підписі експорту та в JSON-сценарії */
+  scenarioName: string;
 };
+
+export const DEFAULT_SCENARIO_NAME = 'Мій сценарій';
 
 const initialState: SimulationState = {
   period: 'year',
   season: 'winter',
   allocation: 'proportional',
   efficiencyOverride: null,
+  scenarioName: DEFAULT_SCENARIO_NAME,
 };
 
 export const simulationSlice = createSlice({
@@ -32,7 +37,11 @@ export const simulationSlice = createSlice({
     efficiencySet: (state, action: PayloadAction<number | null>) => {
       state.efficiencyOverride = action.payload;
     },
+    scenarioRenamed: (state, action: PayloadAction<string>) => {
+      state.scenarioName = action.payload;
+    },
   },
 });
 
-export const { periodSet, seasonSet, allocationSet, efficiencySet } = simulationSlice.actions;
+export const { periodSet, seasonSet, allocationSet, efficiencySet, scenarioRenamed } =
+  simulationSlice.actions;

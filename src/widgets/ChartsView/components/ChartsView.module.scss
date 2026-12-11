@@ -1,0 +1,132 @@
+@use '@/styles/mixins' as m;
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--color-bg);
+}
+
+.viewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.viewTitle {
+  @include m.text-ui;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--space-4);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+// --- Підказка ---
+.tooltip {
+  @include m.text-small;
+  min-width: 180px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-divider);
+}
+
+.tooltipTitle {
+  font-weight: var(--fw-ui);
+  margin-bottom: var(--space-1);
+}
+
+.tooltipList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tooltipSwatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.tooltipValue {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+// --- Донат ---
+.donut {
+  position: relative;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donutValue {
+  font-family: var(--font-display);
+  font-weight: var(--fw-display);
+  font-size: var(--fs-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.donutLabel {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+// --- Кільця K ---
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gaugeItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gaugeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gaugeName {
+  @include m.text-body;
+  @include m.ellipsis;
+}
+
+.gaugeValue {
+  @include m.text-small;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

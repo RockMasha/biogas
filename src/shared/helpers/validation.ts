@@ -56,3 +56,23 @@ export const validate = <T>(schema: z.ZodType<T>, input: unknown): ValidationRes
     ? { ok: true, value: result.data }
     : { ok: false, error: result.error.issues[0]?.message ?? 'Некоректне значення' };
 };
+
+/** Додатне число (m, Y). */
+export const positiveSchema = numberFromText().pipe(
+  z.number().positive({ error: 'Значення має бути більше 0' }),
+);
+
+/** Частка в (0, 1] (φ). */
+export const shareSchema = numberFromText().pipe(
+  z
+    .number()
+    .positive({ error: 'Частка має бути більше 0' })
+    .max(1, { error: 'Частка не може бути більше 1' }),
+);
+
+/** Необовʼязковий текст обмеженої довжини (джерело). */
+export const optionalTextSchema = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength, { error: `Не довше ${maxLength} символів` });

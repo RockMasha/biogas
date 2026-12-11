@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { CARD_ANIMAL_ICONS_MAX } from '@/shared/consts/ui';
 import { formatInteger } from '@/shared/helpers/format';
 import {
+  catalogOpened,
   farmAdded,
   farmCloned,
   farmEditorOpened,
@@ -38,6 +39,10 @@ export const FarmList = () => {
           Додати
         </Button>
       </div>
+      <Button variant="ghost" size="sm" onClick={() => dispatch(catalogOpened())}>
+        <Icon name="cow" size="sm" />
+        Види тварин ↗
+      </Button>
 
       {farms.length === 0 && (
         <p className={styles.empty}>

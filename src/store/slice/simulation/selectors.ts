@@ -127,3 +127,14 @@ export const selectHeatFormulaConstants = createSelector(
     period: result.period,
   }),
 );
+
+export const selectScenarioName = (state: State) => state.simulation.scenarioName;
+
+/** Скільки господарств використовують кожен вид (для попередження при видаленні). */
+export const selectKindUsage = createSelector([selectFarms], (farms) => {
+  const usage: Record<AnimalKindId, number> = {};
+  for (const farm of farms) {
+    for (const kindId of Object.keys(farm.animals)) usage[kindId] = (usage[kindId] ?? 0) + 1;
+  }
+  return usage;
+});

@@ -1,0 +1,90 @@
+@use '@/styles/mixins' as m;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  @include m.text-body;
+  font-weight: var(--fw-ui);
+}
+
+.subtitle {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}
+
+.legend {
+  @include m.text-small;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legendValue {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.fill {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--swatch);
+}
+
+.line {
+  width: 0;
+  height: 12px;
+  border-left: 2px solid var(--swatch);
+}
+
+.dashed {
+  width: 0;
+  height: 12px;
+  border-left: 2px dashed var(--swatch);
+}
+
+.plot {
+  min-width: 0;
+}
+
+.note {
+  @include m.text-small;
+  color: var(--color-text-muted);
+}

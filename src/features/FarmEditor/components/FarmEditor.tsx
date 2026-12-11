@@ -19,6 +19,7 @@ import {
   validate,
 } from '@/shared/helpers/validation';
 import {
+  catalogOpened,
   farmAnimalCountSet,
   farmAnimalRemoved,
   farmColorChanged,
@@ -170,6 +171,9 @@ export const FarmEditor = ({ farmId }: FarmEditorProps) => {
             />
           );
         })}
+        <Button variant="ghost" size="sm" onClick={() => dispatch(catalogOpened())}>
+          Свій вид тварин — у довіднику ↗
+        </Button>
         {kindsToAdd.length > 0 && (
           <div className={styles.addKinds}>
             {kindsToAdd.map((kind) => (

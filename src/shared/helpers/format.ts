@@ -142,3 +142,22 @@ export const powerParts = (watts: number | null | undefined): FormattedParts => 
 
 export const volumeParts = (m3: number | null | undefined): FormattedParts =>
   isPresent(m3) ? { value: formatNumber(m3), unit: 'м³' } : { value: EMPTY_VALUE, unit: '' };
+
+const plainFormatters = new Map<number, Intl.NumberFormat>();
+
+/** Число без пробілів між розрядами (для CSV): «12345,6». */
+export const formatPlain = (value: number | null | undefined, fractionDigits = 2): string => {
+  if (!isPresent(value)) return '';
+  let formatter = plainFormatters.get(fractionDigits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(LOCALE, {
+      useGrouping: false,
+      maximumFractionDigits: fractionDigits,
+    });
+    plainFormatters.set(fractionDigits, formatter);
+  }
+  return formatter.format(value);
+};
+
+/** Короткий формат енергії для осей графіків: «1,2 ГВт·год». */
+export const formatEnergyAxis = (kWh: number): string => formatEnergy(kWh);

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { FloatingBar } from '@/components/layout/FloatingBar';
 import { Footer } from '@/components/layout/Footer';
@@ -15,12 +16,17 @@ import { SystemSummary } from '@/widgets/SystemSummary';
 import { TableView } from '@/widgets/TableView';
 import styles from './SystemPage.module.scss';
 
+// Графіки (recharts) — окремий чанк, щоб перший екран вантажився швидше.
+const ChartsView = lazy(() =>
+  import('@/widgets/ChartsView').then((module) => ({ default: module.ChartsView })),
+);
+
 const SOON = 'Зʼявиться в наступних етапах';
 
 const VIEW_OPTIONS: ViewOption<SystemView>[] = [
   { value: 'schema', label: 'Схема', icon: 'schema', disabled: true, hint: SOON },
   { value: 'houses', label: 'Доміки', icon: 'house', disabled: true, hint: SOON },
-  { value: 'charts', label: 'Графіки', icon: 'chart', disabled: true, hint: SOON },
+  { value: 'charts', label: 'Графіки', icon: 'chart' },
   { value: 'table', label: 'Таблиця', icon: 'table' },
 ];
 
@@ -47,6 +53,11 @@ export const SystemPage = () => {
         <div className={styles.center}>
           <div key={view} className={styles.view}>
             {view === 'table' && <TableView />}
+            {view === 'charts' && (
+              <Suspense fallback={<p className={styles.loading}>Завантаження графіків…</p>}>
+                <ChartsView />
+              </Suspense>
+            )}
           </div>
           <FormulaPanel />
         </div>

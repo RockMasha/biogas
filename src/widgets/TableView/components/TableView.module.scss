@@ -4,6 +4,31 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  background: var(--color-bg);
+}
+
+.viewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.viewTitle {
+  @include m.text-ui;
+}
+
+.block {
+  position: relative;
+  background: var(--color-bg);
+}
+
+// Експорт таблиці — у правому верхньому куті, на рівні підпису таблиці
+.blockActions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
 }
 
 .name {

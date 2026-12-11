@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { DataTable, type DataTableColumn } from '@/components/moduls/DataTable';
 import { Icon } from '@/components/ui/Icon';
+import { ExportButton } from '@/features/ExportButton';
 import { periodLabels, reactorSizeLabels, reactorTypeLabels } from '@/shared/consts/dictionaries';
 import type { FarmResult, ReactorResult } from '@/shared/helpers/biogas/system';
 import {
@@ -16,7 +17,9 @@ import {
 import { kStatus, kStatusLabel, kStatusSymbol } from '@/shared/helpers/status';
 import {
   selectAnimalKinds,
+  selectFarmTableRows,
   selectFarms,
+  selectReactorTableRows,
   selectReactorTotals,
   selectSystemResult,
   useAppSelector,
@@ -39,6 +42,11 @@ export const TableView = () => {
   const reactorTotals = useAppSelector(selectReactorTotals);
   const farms = useAppSelector(selectFarms);
   const kinds = useAppSelector(selectAnimalKinds);
+  const farmRows = useAppSelector(selectFarmTableRows);
+  const reactorRows = useAppSelector(selectReactorTableRows);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const farmsRef = useRef<HTMLDivElement>(null);
+  const reactorsRef = useRef<HTMLDivElement>(null);
   const { totals, period } = result;
 
   const farmColumns = useMemo((): DataTableColumn<FarmResult>[] => {
@@ -249,25 +257,48 @@ export const TableView = () => {
   const periodNote = `за період: ${periodLabels[period].toLowerCase()}`;
 
   return (
-    <div className={styles.view}>
-      <DataTable
-        caption={`Господарства · ${periodNote}`}
-        columns={farmColumns}
-        rows={result.farms}
-        getRowKey={(row) => row.id}
-        showFooter
-        emptyText="Немає господарств"
-      />
-      <DataTable
-        caption={`Реактори · ${periodNote}`}
-        columns={reactorColumns}
-        rows={result.reactors}
-        getRowKey={(row) => row.id}
-        showFooter
-        emptyText="Немає реакторів"
-      />
+    <div className={styles.view} ref={viewRef}>
+      <div className={styles.viewHead}>
+        <h2 className={styles.viewTitle}>Таблиці · {periodNote}</h2>
+        <ExportButton title="Таблиці" getImageNode={() => viewRef.current} />
+      </div>
+      <div className={styles.block} ref={farmsRef}>
+        <div className={styles.blockActions}>
+          <ExportButton
+            title="Таблиця господарств"
+            tableRows={farmRows}
+            getImageNode={() => farmsRef.current}
+          />
+        </div>
+        <DataTable
+          caption="Господарства"
+          columns={farmColumns}
+          rows={result.farms}
+          getRowKey={(row) => row.id}
+          showFooter
+          emptyText="Немає господарств"
+        />
+      </div>
+      <div className={styles.block} ref={reactorsRef}>
+        <div className={styles.blockActions}>
+          <ExportButton
+            title="Таблиця реакторів"
+            tableRows={reactorRows}
+            getImageNode={() => reactorsRef.current}
+          />
+        </div>
+        <DataTable
+          caption="Реактори"
+          columns={reactorColumns}
+          rows={result.reactors}
+          getRowKey={(row) => row.id}
+          showFooter
+          emptyText="Немає реакторів"
+        />
+      </div>
       <p className={styles.note}>
-        Q — тепловтрати при зимовій температурі; E<sub>обігр</sub> рахується лише взимку.
+        Q — тепловтрати при зимовій температурі; E<sub>обігр</sub> рахується лише взимку. CSV — у
+        фіксованих одиницях (кВт·год, т) для Excel.
       </p>
     </div>
   );

@@ -11,6 +11,8 @@ type NumberInputProps = {
   unit?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** Як показувати значення, коли поле не у фокусі (напр. з комою) */
+  formatValue?: (value: number) => string;
 };
 
 /**
@@ -25,6 +27,7 @@ export const NumberInput = ({
   unit,
   invalid = false,
   describedBy,
+  formatValue = String,
 }: NumberInputProps) => {
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -40,9 +43,9 @@ export const NumberInput = ({
         className={styles.input}
         type="text"
         inputMode="decimal"
-        value={draft ?? String(value)}
+        value={draft ?? formatValue(value)}
         onChange={handleChange}
-        onFocus={() => setDraft(String(value))}
+        onFocus={() => setDraft(formatValue(value))}
         onBlur={() => setDraft(null)}
         aria-label={ariaLabel}
         aria-invalid={invalid}

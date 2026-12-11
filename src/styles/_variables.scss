@@ -26,13 +26,28 @@
   --data-bad: #e10600;
   --data-max: #808080;
 
-  // Кольори господарств (приглушені, у тій самій «плівковій» гамі)
-  --data-farm-1: #5e7d5a;
-  --data-farm-2: #5b7c8a;
-  --data-farm-3: #7a5c45;
-  --data-farm-4: #8a6f9e;
-  --data-farm-5: #a0893c;
-  --data-farm-6: #9e5f6b;
+  // Категоріальні кольори (ферми, види тварин) — фіксований порядок, без циклу.
+  // Перевірено валідатором dataviz (light): CVD-розділення 6,3 — тому завжди з легендою й підписами.
+  --series-1: #2f78b5;
+  --series-2: #c8692e;
+  --series-3: #3a8f5c;
+  --series-4: #8a5cc2;
+  --series-5: #b38a1a;
+  --series-6: #c4507a;
+  /* «Інші» — усе понад 6 категорій */
+  --series-other: #a3a3a3;
+
+  --data-farm-1: var(--series-1);
+  --data-farm-2: var(--series-2);
+  --data-farm-3: var(--series-3);
+  --data-farm-4: var(--series-4);
+  --data-farm-5: var(--series-5);
+  --data-farm-6: var(--series-6);
+
+  // Нейтральна позначка потреби E_потр на графіках
+  --data-demand: #3d3d3d;
+  --chart-grid: #e6e6e6;
+  --chart-height: 240px;
 
   // --- Типографіка ---
   --font-sans: 'Inter Tight', 'Segoe UI', system-ui, sans-serif;

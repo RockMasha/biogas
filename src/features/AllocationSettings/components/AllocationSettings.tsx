@@ -7,9 +7,13 @@ import { env } from '@/shared/consts/env';
 import { EFFICIENCY_SLIDER } from '@/shared/consts/ui';
 import { formatNumber } from '@/shared/helpers/format';
 import { rangeSchema, validate } from '@/shared/helpers/validation';
+import { TextInput } from '@/components/ui/TextInput';
+import { NAME_MAX_LENGTH } from '@/shared/consts/ui';
 import {
   allocationSet,
   efficiencySet,
+  scenarioRenamed,
+  selectScenarioName,
   selectAllocation,
   selectModelConstants,
   useAppDispatch,
@@ -39,6 +43,7 @@ export const AllocationSettings = () => {
   const efficiency = constants.energy.chpElectricEfficiency;
   const isDefaultEfficiency = efficiency === env.energy.chpElectricEfficiency;
   const [efficiencyError, setEfficiencyError] = useState<string | null>(null);
+  const scenarioName = useAppSelector(selectScenarioName);
 
   const handleEfficiencyText = (text: string) => {
     const result = validate(efficiencySchema, text);
@@ -76,6 +81,19 @@ export const AllocationSettings = () => {
 
   return (
     <div className={styles.settings}>
+      <section className={styles.section}>
+        <label htmlFor="scenario-name" className={styles.title}>
+          Назва сценарію
+        </label>
+        <TextInput
+          id="scenario-name"
+          value={scenarioName}
+          onChange={(value) => dispatch(scenarioRenamed(value))}
+          maxLength={NAME_MAX_LENGTH}
+        />
+        <p className={styles.hint}>Потрапляє в підпис експорту (PNG, SVG, CSV).</p>
+      </section>
+
       <section className={styles.section}>
         <SegmentedControl
           groupLabel="Розподіл енергії"

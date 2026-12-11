@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { Drawer } from '@/components/ui/Drawer';
+import { AnimalCatalog } from '@/features/AnimalCatalog';
 import { FarmEditor } from '@/features/FarmEditor';
 import { ReactorEditor } from '@/features/ReactorEditor';
 import {
   editorClosed,
+  selectCatalogOpen,
   selectEditingFarmId,
   selectEditingReactorId,
   useAppDispatch,
@@ -16,10 +18,11 @@ export const EditorPanel = () => {
   const dispatch = useAppDispatch();
   const farmId = useAppSelector(selectEditingFarmId);
   const reactorId = useAppSelector(selectEditingReactorId);
+  const catalogOpen = useAppSelector(selectCatalogOpen);
   const close = useCallback(() => dispatch(editorClosed()), [dispatch]);
 
-  const open = farmId !== null || reactorId !== null;
-  const title = farmId !== null ? 'Господарство' : 'Реактор';
+  const open = farmId !== null || reactorId !== null || catalogOpen;
+  const title = catalogOpen ? 'Види тварин' : farmId !== null ? 'Господарство' : 'Реактор';
 
   return (
     <Drawer
@@ -30,6 +33,7 @@ export const EditorPanel = () => {
     >
       {farmId !== null && <FarmEditor key={farmId} farmId={farmId} />}
       {reactorId !== null && <ReactorEditor key={reactorId} reactorId={reactorId} />}
+      {catalogOpen && <AnimalCatalog />}
     </Drawer>
   );
 };
