@@ -19,7 +19,7 @@
 - Redux Toolkit — глобальний стан (`src/store`).
 - React Router (`react-router-dom`) — один роут `/` → `SystemPage` (закладено на майбутнє).
 - SCSS modules (`Component.module.scss`) + CSS-змінні в `src/styles`. Tailwind не використовуємо.
-- Графіки — `recharts`. Схема — `@xyflow/react`. Анімації — `motion`. Формули — `katex`.
+- Графіки — `recharts`. Ілюстрація «Доміки» — власний SVG. Анімації — CSS (keyframes/transitions). Формули — `katex`.
 - Валідація введення, `.env` та імпорту сценаріїв — `zod`. Помилки імпорту — `neverthrow` (`Result`), без throw у доменній логіці.
 - Експорт PNG — `html-to-image` (або аналог); CSV — власний хелпер.
 - Тестів у проєкті немає і не пишемо (ні unit, ні e2e).
@@ -55,7 +55,7 @@ src/
 
 ### Орієнтовний розклад по шарах
 
-- **widgets:** `FarmList`, `ReactorList`, `SystemView` (перемикач подань), `SchemaView`, `HousesView`, `ChartsView`, `TableView`, `SystemSummary`, `FormulaPanel`.
+- **widgets:** `FarmList`, `ReactorList`, `HousesView`, `ChartsView`, `TableView`, `SystemSummary`, `FormulaPanel`.
 - **features:** `FarmEditor`, `AnimalCatalog`, `ReactorEditor`, `PeriodSeasonSwitcher`, `AllocationSettings`, `ExportButton`, `ScenarioIO`.
 - **store slices:** `farms`, `reactors`, `animalCatalog`, `simulation` (період, сезон, розподіл, η), `ui` (вибрані елементи, подання).
 
@@ -100,7 +100,7 @@ src/
 - Без магічних чисел у JSX. Кольори, відступи, радіуси — лише CSS-змінні з `src/styles/_variables.scss`. Вигляд, кольори й шрифти — за `docs/DESIGN.md` (при суперечності щодо вигляду діє він): інтерфейс монохромний, кольори домену (`--data-*`) — лише в даних.
 - Доступність: слайдери з `label`, клавіатурним керуванням і `aria-valuetext` з одиницями; контраст AA; анімації вимикаються при `prefers-reduced-motion`.
 - Адаптивність: ≥ 1280px — основний (проєктор), ≥ 768px — планшет.
-- Продуктивність: перерахунок < 16 мс при русі слайдера; важкі графіки й схему мемоїзувати.
+- Продуктивність: перерахунок < 16 мс при русі слайдера; важкі графіки й ілюстрацію мемоїзувати.
 - `localStorage` — тільки в try/catch.
 
 ## 6. Команди
