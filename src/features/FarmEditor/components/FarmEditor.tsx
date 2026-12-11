@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Badge } from '@/components/moduls/Badge';
-import { SliderField } from '@/components/moduls/SliderField';
+import { NumberField } from '@/components/moduls/NumberField';
 import { StatCard } from '@/components/moduls/StatCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { TextInput } from '@/components/ui/TextInput';
-import { isArticleAnimalId } from '@/shared/consts/dictionaries';
-import { env } from '@/shared/consts/env';
 import { FARM_COLORS } from '@/shared/consts/farmColors';
 import { NAME_MAX_LENGTH } from '@/shared/consts/ui';
-import { energyParts, formatInteger, massParts, percentParts } from '@/shared/helpers/format';
+import { energyParts, massParts, percentParts } from '@/shared/helpers/format';
 import {
   headCountSchema,
   nameSchema,
@@ -32,7 +30,7 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import type { AnimalKind, FarmId } from '@/types';
+import type { FarmId } from '@/types';
 import styles from './FarmEditor.module.scss';
 
 type FarmEditorProps = {
@@ -40,9 +38,6 @@ type FarmEditorProps = {
 };
 
 const farmNameSchema = nameSchema(NAME_MAX_LENGTH);
-
-const sliderMaxFor = (kind: AnimalKind): number =>
-  isArticleAnimalId(kind.id) ? env.sliderMax[kind.id] : env.sliderMax.custom;
 
 /** Редактор господарства: назва, колір, тварини, споживання (docs/REQUIREMENTS.md, розділ 2). */
 export const FarmEditor = ({ farmId }: FarmEditorProps) => {
@@ -135,7 +130,7 @@ export const FarmEditor = ({ farmId }: FarmEditorProps) => {
         {kindsOnFarm.map((kind) => {
           const count = farm.animals[kind.id] ?? 0;
           return (
-            <SliderField
+            <NumberField
               key={kind.id}
               label={kind.name}
               adornment={
@@ -148,17 +143,9 @@ export const FarmEditor = ({ farmId }: FarmEditorProps) => {
                   )}
                 </>
               }
-              min={0}
-              max={sliderMaxFor(kind)}
-              step={1}
               value={count}
-              onSliderChange={(value) => {
-                setError(kind.id, null);
-                setCount(kind.id, value);
-              }}
               onTextChange={(text) => handleCountText(kind.id, text)}
               unit="голів"
-              valueText={`${formatInteger(count)} голів`}
               error={errors[kind.id] ?? null}
               action={
                 <IconButton
