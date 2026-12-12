@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<!--
+BioGrid UA — 3D-сцена («Доміки»). Инструкция по подключению: HANDOFF.md.
+Коротко: window.BiogasAPI.setSystem({ season, farms, reactors }) или postMessage при ?embed=1.
+Расчёты сайта главнее: в режиме setSystem сцена сама ничего не считает.
+Значения в DEFAULT_INPUTS — демонстрационные заглушки для автономного режима.
+-->
+<!-- BioGrid UA: мова сторінки — українська -->
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioGrid UA — 3D-сцена біогазової системи</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #F4F4F2;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+            color: #18181B;
+        }
+        .ui-bottom {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .reactor-dock {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(24, 24, 27, 0.14);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            max-width: 100%;
+        }
+        .reactor-btn {
+            appearance: none;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #27272A;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 7px 11px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .reactor-btn:hover {
+            background: rgba(24, 24, 27, 0.05);
+        }
+        .reactor-btn.active {
+            background: #18181B;
+            color: #FFFFFF;
+            border-color: #18181B;
+        }
+        .reactor-btn.active .btn-num {
+            color: #00E65A;
+        }
+        .btn-num {
+            font-size: 10px;
+            font-weight: 700;
+            color: #00B140;
+        }
+        .panel {
+            position: fixed; top: 12px; right: 12px; z-index: 11;
+            width: 270px; max-height: calc(100% - 100px); overflow-y: auto;
+            background: rgba(255,255,255,0.9); backdrop-filter: blur(12px);
+            border: 1px solid rgba(24,24,27,0.14); border-radius: 8px;
+            font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #18181B;
+        }
+        .panel summary { padding: 9px 12px; font-weight: 700; cursor: pointer; }
+        .panel .body { padding: 0 12px 12px; }
+        .panel h4 { margin: 10px 0 5px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #71717A; }
+        .seg { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; }
+        .panel button { border: 1px solid rgba(24,24,27,.16); background: #fff; border-radius: 5px; padding: 5px 4px; font: 600 11.5px inherit; font-family: inherit; color: #18181B; cursor: pointer; }
+        .panel button.active { background: #18181B; color: #fff; }
+        .panel button:disabled { opacity: .35; cursor: default; }
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .step { display: flex; align-items: center; gap: 6px; }
+        .step button { width: 26px; }
+        .step b { min-width: 14px; text-align: center; }
+        .panel input[type=number] { width: 96px; font: inherit; padding: 3px 6px; border: 1px solid rgba(24,24,27,.16); border-radius: 5px; user-select: text; -webkit-user-select: text; }
+        .panel input[type=range] { width: 100%; accent-color: #00B140; }
+        .out { font-variant-numeric: tabular-nums; }
+        .status { margin-top: 8px; padding: 6px 8px; border-radius: 5px; font-weight: 700; text-align: center; background: #E4E4E7; }
+        .status.on { background: #FFE08A; }
+        .note { color: #71717A; font-size: 10.5px; margin-top: 6px; }
+        @media (max-width: 640px) {
+            .panel { width: 230px; max-height: 62%; }
+            .ui-layer {
+                padding: 12px;
+            }
+            .reactor-btn {
+                padding: 6px 8px;
+                font-size: 11px;
+            }
+        }
+    </style>
+    <!-- BioGrid UA: Three.js локально (public/scene/vendor, npm run copy:three) — працює офлайн, без CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "./vendor/three.module.js",
+                "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <details class="panel" id="panel" open>
+        <summary>Керування фермою</summary>
+        <div class="body">
+            <h4>Пора року</h4>
+            <div class="seg" id="seasons">
+                <button data-s="winter">Зима</button><button data-s="spring">Весна</button>
+                <button data-s="summer">Літо</button><button data-s="autumn">Осінь</button>
+            </div>
+            <h4>Амбари</h4>
+            <div class="row"><span>Ушир (до 4)</span><span class="step"><button id="wMinus">−</button><b id="wVal"></b><button id="wPlus">+</button></span></div>
+            <div class="row"><span>Удовжину (до 3)</span><span class="step"><button id="lMinus">−</button><b id="lVal"></b><button id="lPlus">+</button></span></div>
+            <h4>Наповнення реактора біовідходами: <span id="fillVal"></span></h4>
+            <input type="range" id="fill" min="0" max="100" step="1">
+            <h4>На один амбар (демо-дані)</h4>
+            <div class="row"><span>Корови</span><input type="number" min="0" id="in-cows"></div>
+            <div class="row"><span>Свині</span><input type="number" min="0" id="in-pigs"></div>
+            <div class="row"><span>Птиця</span><input type="number" min="0" id="in-poultry"></div>
+            <div class="row"><span>Вівці та кози</span><input type="number" min="0" id="in-sheep"></div>
+            <div class="row"><span>Споживання, кВт·год/рік</span><input type="number" min="0" step="1000" id="in-need"></div>
+            <h4>Уся ферма</h4>
+            <div class="out">
+                <div class="row"><span>E, кВт·год/рік</span><b id="o-E"></b></div>
+                <div class="row"><span>E потр, кВт·год/рік</span><b id="o-need"></b></div>
+                <div class="row"><span>K, самозабезпечення</span><b id="o-K"></b></div>
+                <div class="row"><span>M, т/рік</span><b id="o-M"></b></div>
+                <div class="row"><span>Обігрів (віднімається), кВт·год/рік</span><b id="o-Q"></b></div>
+            </div>
+            <div class="status" id="status"></div>
+            <div class="note">Коефіцієнти гною та розміри реактора — демонстраційні, не для реальних розрахунків.</div>
+        </div>
+    </details>
+
+    <div class="ui-layer">
+        <div class="ui-bottom">
+            <div class="reactor-dock" id="reactor-dock"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const REACTOR_TYPES = [
+            {
+                id: 'lagoon',
+                num: '01',
+                shortName: 'Накрита лагуна',
+                inletOffset: new THREE.Vector3(2.95, 0.42, -1.2),
+                outletOffset: new THREE.Vector3(6.65, 0.48, -0.95)
+            },
+            {
+                id: 'plug_flow',
+                num: '02',
+                shortName: 'Витіснювальний (Plug Flow)',
+                inletOffset: new THREE.Vector3(3.15, 0.95, -2.55),
+                outletOffset: new THREE.Vector3(6.45, 0.72, 0.25)
+            },
+            {
+                id: 'complete_mix',
+                num: '03',
+                shortName: 'Повного перемішування (CSTR)',
+                inletOffset: new THREE.Vector3(3.22, 2.55, -1.2),
+                outletOffset: new THREE.Vector3(6.38, 1.25, -0.9)
+            },
+            {
+                id: 'fixed_film',
+                num: '04',
+                shortName: 'Фіксована плівка',
+                inletOffset: new THREE.Vector3(3.45, 2.45, -1.2),
+                outletOffset: new THREE.Vector3(6.15, 1.15, -0.9)
+            },
+            {
+                id: 'dry_ferm',
+                num: '05',
+                shortName: 'Суха ферментація',
+                inletOffset: new THREE.Vector3(3.15, 1.35, -1.2),
+                outletOffset: new THREE.Vector3(6.45, 2.35, -0.9)
+            }
+        ];
+
+        /* ================= РАСЧЁТЫ (чистые функции, без 3D) ================= */
+        const DEFAULT_INPUTS = {
+            perBarn: {
+                animals: { cows: 50, pigs: 200, poultry: 1000, sheep: 30 },   // N, голів (демо)
+                consumption: 10000                                            // E_потр, кВт·год/рік (демо)
+            },
+            animalParams: {   // m: т/рік; Y: м³ біогазу/т; phi: частка метану (ДЕМО)
+                cows:    { m: 20,    Y: 40, phi: 0.60 },
+                pigs:    { m: 2,     Y: 30, phi: 0.65 },
+                poultry: { m: 0.055, Y: 90, phi: 0.60 },
+                sheep:   { m: 1,     Y: 60, phi: 0.60 }
+            },
+            q: 9.968,     // кВт·год/м³ метану
+            eta: 0.4,     // ККД когенератора по електриці
+            heat: {
+                U: { roof: 2.08, walls: 0.32, floor: 0.15 },     // Вт/(м²·К)
+                radius: 6, wallHeight: 6, roofHeight: 1.5,       // м (демо)
+                Ti: 38,                                          // °C у реакторі (демо)
+                Te: { winter: -5, spring: 10, summer: 22, autumn: 8 }, // °C надворі (демо)
+                Tfeed: { winter: 3, spring: 10, summer: 18, autumn: 10 }, // °C сировини (демо)
+                c: 4180                                          // Дж/(кг·К) (демо, як вода)
+            }
+        };
+
+        function calculateBiogas(inputs, ctx) {
+            const { perBarn, animalParams, q, eta, heat } = inputs;
+            let ch4 = 0, M = 0;
+            for (const key in animalParams) {
+                const N = (perBarn.animals[key] || 0) * ctx.barns;
+                const { m, Y, phi } = animalParams[key];
+                ch4 += N * m * Y * phi;
+                M += N * m;
+            }
+            const E = ch4 * q * eta;                          // E = Σ(N·m·Y·φ)·q·η
+            const E_need = perBarn.consumption * ctx.barns;
+
+            // Q = U·A·(Ti−Te), окремо для кожної частини (циліндр із конусним дахом), Вт
+            const r = heat.radius;
+            const A = {
+                roof: Math.PI * r * Math.hypot(r, heat.roofHeight),
+                walls: 2 * Math.PI * r * heat.wallHeight,
+                floor: Math.PI * r * r
+            };
+            const dT = heat.Ti - heat.Te[ctx.season];
+            const Qloss_W = Object.keys(A).reduce((s, k) => s + heat.U[k] * A[k] * dT, 0);
+            const Qloss_kWh = Qloss_W * 8760 / 1000 * ctx.reactors;          // якби така погода була весь рік
+            // Q = m·c·ΔT (m у кг) -> Дж -> кВт·год
+            const Qfeed_kWh = M * 1000 * heat.c * (heat.Ti - heat.Tfeed[ctx.season]) / 3.6e6;
+
+            // як у роботі: від електрики віднімаються лише втрати через оболонку
+            return { E, E_need, M, E_heat: Qloss_kWh, E_net: E - Qloss_kWh, Qloss_W, Qloss_kWh, Qfeed_kWh };
+        }
+
+        function deepMerge(target, patch) {
+            for (const [k, v] of Object.entries(patch || {})) {
+                if (v && typeof v === 'object' && !Array.isArray(v)) deepMerge(target[k] ??= {}, v);
+                else target[k] = v;
+            }
+            return target;
+        }
+
+        const SEASONS = {
+            winter: { sky: 0xAEBDCF, ground: '#F7F9FC', blade: null,     crown: null,     snow: true },
+            spring: { sky: 0xEAF1F2, ground: '#9CBF6A', blade: 0x6FA83C, crown: 0x9CCB62, snow: false },
+            summer: { sky: 0xEFF4F4, ground: '#6FA447', blade: 0x3F8A2E, crown: 0x3E8E3A, snow: false },
+            autumn: { sky: 0xF3EEE6, ground: '#7E9A4A', blade: 0x5F7F2C, crown: 0xE4761B, snow: false }
+        };
+        const BARN_PITCH_X = 7.3, BARN_PITCH_Z = 5.6, BARN_X = -1.35, BARN_Z = -0.85;
+        let seed = 12345;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const REACTOR_PITCH = 7, MAX_FARMS = 12, MAX_REACTORS = 4;
+
+        class StudioBiogasModel {
+            constructor() {
+                this.container = document.getElementById('canvas-container');
+                this.windSpeed = 1.5;
+                this.clock = new THREE.Clock();
+                this.activeReactorIndex = 1;
+
+                this.platformGroup = new THREE.Group();
+                this.staticGroup = new THREE.Group();     // перебудовується при зміні кількості амбарів
+                this.natureGroup = new THREE.Group();     // земля, трава, дерево (залежить від сезону)
+                this.reactorMountGroup = new THREE.Group();
+                this.pipelineMountGroup = new THREE.Group();
+                this.energyPulses = [];
+                this.rotorGroup = null;
+                this.agitatorGroup = null;
+                this.fillNodes = [];
+                this.bubbles = [];
+                this.agitators = [];
+                this.system = null;
+                this.signature = '';
+                this.embed = new URLSearchParams(location.search).has('embed');
+                this.contactShadowMesh = null;
+
+                const month = new Date().getMonth();
+                this.season = ['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][month];
+                this.barnsW = 1;
+                this.barnsL = 1;
+                this.fill = 0.6;
+                this.shownFill = 0.6;
+                this.inputs = structuredClone(DEFAULT_INPUTS);
+                this.calculator = calculateBiogas;
+                this.external = null;
+                this.forcedPower = null;
+                this.results = {};
+                this.powered = false;
+                this.listeners = new Set();
+                this.lastEmitted = '';
+                this.camGoal = null;
+
+                this.targetCamPos = new THREE.Vector3(-4.2, 10.6, 22.8);
+                this.targetLookAt = new THREE.Vector3(0.6, 2.1, -0.4);
+
+                this.initScene();
+                this.initMaterials();
+                this.initLights();
+                this.buildStudioFloorGrid();
+                this.buildSnowfall();
+
+                this.scene.add(this.platformGroup);
+                this.platformGroup.add(this.staticGroup, this.natureGroup, this.reactorMountGroup, this.pipelineMountGroup);
+                this.initControls();
+                this.initUI();
+                this.rebuildFarm();
+                this.buildReactors();
+                this.initPicking();
+                this.fitCamera(true);
+
+                window.addEventListener('resize', () => this.onWindowResize());
+            }
+
+            initScene() {
+                this.scene = new THREE.Scene();
+                const studioBg = 0xF4F4F2;
+                this.scene.background = new THREE.Color(studioBg);
+                this.scene.fog = new THREE.FogExp2(studioBg, 0.014);
+
+                this.camera = new THREE.PerspectiveCamera(
+                    38,
+                    window.innerWidth / window.innerHeight,
+                    0.1,
+                    200
+                );
+                this.camera.position.copy(this.targetCamPos);
+
+                this.renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.04;
+
+                this.container.appendChild(this.renderer.domElement);
+            }
+
+            initMaterials() {
+                this.mats = {
+                    whiteMatte: new THREE.MeshStandardMaterial({
+                        color: 0xFFFFFF,
+                        roughness: 0.78,
+                        metalness: 0.04
+                    }),
+                    alabasterStone: new THREE.MeshStandardMaterial({
+                        color: 0xE5E5E2,
+                        roughness: 0.85,
+                        metalness: 0.05
+                    }),
+                    steelGray: new THREE.MeshStandardMaterial({
+                        color: 0xA1A1AA,
+                        roughness: 0.45,
+                        metalness: 0.35
+                    }),
+                    graphite: new THREE.MeshStandardMaterial({
+                        color: 0x222225,
+                        roughness: 0.55,
+                        metalness: 0.25
+                    }),
+                    inkBlack: new THREE.MeshStandardMaterial({
+                        color: 0x141414,
+                        roughness: 0.6,
+                        metalness: 0.2
+                    }),
+                    bioGreen: new THREE.MeshStandardMaterial({
+                        color: 0x00B140,
+                        emissive: 0x008A32,
+                        emissiveIntensity: 0.22,
+                        roughness: 0.34,
+                        metalness: 0.08
+                    }),
+                    bioGlow: new THREE.MeshStandardMaterial({
+                        color: 0x00D64F,
+                        emissive: 0x00E65A,
+                        emissiveIntensity: 1.05,
+                        roughness: 0.25
+                    }),
+                    frostedDome: new THREE.MeshPhysicalMaterial({
+                        color: 0xFFFFFF,
+                        roughness: 0.22,
+                        metalness: 0.0,
+                        transmission: 0.58,
+                        transparent: true,
+                        opacity: 0.74,
+                        thickness: 0.4
+                    }),
+                    membraneFilm: new THREE.MeshPhysicalMaterial({
+                        color: 0x1E2421,
+                        roughness: 0.32,
+                        metalness: 0.05,
+                        transmission: 0.28,
+                        transparent: true,
+                        opacity: 0.88
+                    })
+                };
+
+                const std = (o) => new THREE.MeshStandardMaterial(o);
+                Object.assign(this.mats, {
+                    snow: std({ color: 0xFFFFFF, roughness: 0.95, emissive: 0x8899AA, emissiveIntensity: 0.12 }),
+                    windowDark: std({ color: 0x3A4250, roughness: 0.2, metalness: 0.4 }),
+                    windowLit: std({ color: 0xFFD35A, emissive: 0xFFB21F, emissiveIntensity: 1.1, roughness: 0.3 }),
+                    glass: std({ color: 0xDCE8EC, roughness: 0.1, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+                    slurry: std({ color: 0x5F8F22, emissive: 0x2F5A0A, emissiveIntensity: 0.35, roughness: 0.6, transparent: true, opacity: 0.48, depthWrite: false }),
+                    bubble: std({ color: 0xF2FFE0, emissive: 0xE4FFC0, emissiveIntensity: 0.9, roughness: 0.2 }),
+                    biomass: std({ color: 0x7A6228, roughness: 0.95, flatShading: true }),
+                    trunk: std({ color: 0x6B4A32, roughness: 0.9 }),
+                    crown: std({ color: 0x3E8E3A, roughness: 0.85, flatShading: true }),
+                    bloom: std({ color: 0xFFFFFF, roughness: 0.6 }),
+                    grass: std({ color: 0x3F8A2E, roughness: 0.9 })
+                });
+                const c = document.createElement('canvas');
+                c.width = c.height = 64;
+                const g = c.getContext('2d');
+                const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+                gr.addColorStop(0, 'rgba(255,190,40,0.8)');
+                gr.addColorStop(1, 'rgba(255,190,40,0)');
+                g.fillStyle = gr;
+                g.fillRect(0, 0, 64, 64);
+                this.haloMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+                Object.values(this.mats).forEach(m => m.userData.shared = true);
+                this.haloMat.userData.shared = true;
+
+                this.edgeMatDark = new THREE.LineBasicMaterial({
+                    color: 0x18181B,
+                    transparent: true,
+                    opacity: 0.34
+                });
+                this.edgeMatSubtle = new THREE.LineBasicMaterial({
+                    color: 0x18181B,
+                    transparent: true,
+                    opacity: 0.18
+                });
+                this.edgeMatGreen = new THREE.LineBasicMaterial({
+                    color: 0x00E65A,
+                    transparent: true,
+                    opacity: 0.95
+                });
+            }
+
+            addArchitecturalEdges(mesh, thresholdAngle = 15, material = this.edgeMatDark) {
+                const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
+                const lineSegments = new THREE.LineSegments(edgesGeo, material);
+                mesh.add(lineSegments);
+                return lineSegments;
+            }
+
+            createBeam(p1, p2, thickness, material) {
+                const dir = new THREE.Vector3().subVectors(p2, p1);
+                const len = dir.length();
+                const geo = new THREE.BoxGeometry(thickness, len, thickness);
+                const mesh = new THREE.Mesh(geo, material);
+                mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+                mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+                mesh.castShadow = true;
+                return mesh;
+            }
+
+            initLights() {
+                const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xDCDCD8, 1.35);
+                hemiLight.position.set(0, 30, 0);
+                this.scene.add(hemiLight);
+
+                const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.45);
+                keyLight.position.set(16, 28, 18);
+                keyLight.castShadow = true;
+                keyLight.shadow.mapSize.width = 2048;
+                keyLight.shadow.mapSize.height = 2048;
+                keyLight.shadow.camera.near = 2;
+                keyLight.shadow.camera.far = 65;
+                const d = 16;
+                keyLight.shadow.camera.left = -d;
+                keyLight.shadow.camera.right = d;
+                keyLight.shadow.camera.top = d;
+                keyLight.shadow.camera.bottom = -d;
+                keyLight.shadow.bias = -0.0005;
+                keyLight.shadow.normalBias = 0.02;
+                this.keyLight = keyLight;
+                this.scene.add(keyLight, keyLight.target);
+
+                const rimLight = new THREE.DirectionalLight(0xE0F2FE, 0.45);
+                rimLight.position.set(-18, 12, -16);
+                this.scene.add(rimLight);
+            }
+
+            buildStudioFloorGrid() {
+                const gridHelper = new THREE.GridHelper(120, 120, 0xBBBBBB, 0xD4D4D1);
+                gridHelper.position.y = -4.2;
+                this.floorGrid = gridHelper;
+                gridHelper.material.transparent = true;
+                gridHelper.material.opacity = 0.55;
+                this.scene.add(gridHelper);
+
+                const shadowCanvas = document.createElement('canvas');
+                shadowCanvas.width = 256;
+                shadowCanvas.height = 256;
+                const ctx = shadowCanvas.getContext('2d');
+                const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
+                grad.addColorStop(0, 'rgba(20, 20, 22, 0.24)');
+                grad.addColorStop(0.55, 'rgba(20, 20, 22, 0.09)');
+                grad.addColorStop(1, 'rgba(20, 20, 22, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 256, 256);
+
+                const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+                const shadowGeo = new THREE.PlaneGeometry(24, 16);
+                const shadowMat = new THREE.MeshBasicMaterial({
+                    map: shadowTex,
+                    transparent: true,
+                    depthWrite: false
+                });
+                this.contactShadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+                this.contactShadowMesh.rotation.x = -Math.PI / 2;
+                this.contactShadowMesh.position.y = -4.18;
+                this.scene.add(this.contactShadowMesh);
+            }
+
+            bounds() {
+                const xMin = -9.2 - (this.barnsW - 1) * BARN_PITCH_X, xMax = 9.2;
+                const zMin = -5.3 - Math.max((this.barnsL - 1) * BARN_PITCH_Z, (this.reactorList().length - 1) * REACTOR_PITCH), zMax = 5.3;
+                return { xMin, xMax, zMin, zMax, w: xMax - xMin, d: zMax - zMin,
+                         cx: (xMin + xMax) / 2, cz: (zMin + zMax) / 2 };
+            }
+
+            buildFloatingPlatform(parent) {
+                const b = this.bounds();
+                const { w, d } = b;
+                const deck = new THREE.Group();
+                deck.position.set(b.cx, 0, b.cz);
+                parent.add(deck);
+
+                const topDeck = new THREE.Mesh(
+                    new THREE.BoxGeometry(w, 0.36, d),
+                    this.mats.whiteMatte
+                );
+                topDeck.position.y = -0.18;
+                topDeck.receiveShadow = true;
+                topDeck.castShadow = true;
+                this.addArchitecturalEdges(topDeck, 15, this.edgeMatDark);
+                deck.add(topDeck);
+
+                const techBand = new THREE.Mesh(
+                    new THREE.BoxGeometry(w - 0.16, 0.24, d - 0.16),
+                    this.mats.graphite
+                );
+                techBand.position.y = -0.48;
+                this.addArchitecturalEdges(techBand, 15, this.edgeMatDark);
+                deck.add(techBand);
+
+                const greenTrim = new THREE.Mesh(
+                    new THREE.BoxGeometry(w - 0.12, 0.055, d - 0.12),
+                    this.mats.bioGlow
+                );
+                greenTrim.position.y = -0.62;
+                deck.add(greenTrim);
+
+                const hullShape = new THREE.Shape();
+                hullShape.moveTo(-w / 2, -d / 2);
+                hullShape.lineTo(w / 2, -d / 2);
+                hullShape.lineTo(w / 2, d / 2);
+                hullShape.lineTo(-w / 2, d / 2);
+                hullShape.closePath();
+
+                const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
+                    depth: 0.72,
+                    bevelEnabled: true,
+                    bevelSegments: 1,
+                    steps: 1,
+                    bevelSize: 0.65,
+                    bevelThickness: 0.65
+                });
+                hullGeo.rotateX(Math.PI / 2);
+                hullGeo.scale(0.92, 1, 0.88);
+
+                const hullMesh = new THREE.Mesh(hullGeo, this.mats.alabasterStone);
+                hullMesh.position.y = -0.65;
+                hullMesh.castShadow = true;
+                this.addArchitecturalEdges(hullMesh, 18, this.edgeMatSubtle);
+                deck.add(hullMesh);
+
+            }
+
+            // плоский малюнок на нижній стороні платформи (видно, якщо дивитися знизу)
+            buildSign(parent) {
+                const b = this.bounds();
+                const c = document.createElement('canvas');
+                c.width = 1024;
+                c.height = 420;
+                const g = c.getContext('2d');
+                g.fillStyle = '#6B4A32';
+                g.fillRect(148, 320, 40, 60);
+                g.fillStyle = '#1F8A2C';
+                [[40, 170, 80], [110, 250, 105], [180, 330, 130]].forEach(([top, bottom, half]) => {
+                    g.beginPath();
+                    g.moveTo(168, top);
+                    g.lineTo(168 + half, bottom);
+                    g.lineTo(168 - half, bottom);
+                    g.fill();
+                });
+                g.font = '800 130px -apple-system, "Segoe UI", Roboto, sans-serif';
+                g.fillStyle = '#D4142A';
+                g.textBaseline = 'middle';
+                g.fillText('BioGrid UA', 340, 230, 660);
+                const map = new THREE.CanvasTexture(c);
+                map.colorSpace = THREE.SRGBColorSpace;
+                map.anisotropy = 8;
+                const width = Math.min(b.w * 0.75, b.d * 0.7 * c.width / c.height);
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, width * c.height / c.width),
+                    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, fog: false }));
+                sign.rotation.x = Math.PI / 2;
+                sign.position.set(b.cx, -2.04, b.cz);
+                parent.add(sign);
+            }
+
+            buildPerimeterRailing(parent) {
+                const b = this.bounds();
+                const h = 0.56;
+                const x0 = b.xMin + 0.5, x1 = b.xMax - 0.5, z0 = b.zMin + 0.35, z1 = b.zMax - 0.35;
+                const post = (x, z) => {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.06), this.mats.graphite);
+                    m.position.set(x, h / 2, z);
+                    m.castShadow = true;
+                    parent.add(m);
+                };
+                const rail = (p1, p2, y, t, mat) =>
+                    parent.add(this.createBeam(new THREE.Vector3(p1[0], y, p1[1]), new THREE.Vector3(p2[0], y, p2[1]), t, mat));
+                const nx = Math.ceil((x1 - x0) / 1.75), nz = Math.ceil((z1 - z0) / 2.4);
+                for (let i = 0; i <= nx; i++) post(x0 + (i / nx) * (x1 - x0), z1);
+                for (let i = 0; i < nz; i++) post(x0, z0 + (i / nz) * (z1 - z0));
+                rail([x0, z1], [x1, z1], h, 0.045, this.mats.graphite);
+                rail([x0, z1], [x1, z1], h / 2, 0.02, this.mats.steelGray);
+                rail([x0, z0], [x0, z1], h, 0.045, this.mats.graphite);
+            }
+
+            buildWindTurbine(parent) {
+                const group = new THREE.Group();
+                group.position.set(this.bounds().xMin + 2.3, 0.02, 1.35);
+                group.rotation.y = Math.PI * 0.24;
+
+                const plinth = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.75, 0.16, 1.75),
+                    this.mats.alabasterStone
+                );
+                plinth.position.y = 0.08;
+                plinth.receiveShadow = true;
+                this.addArchitecturalEdges(plinth, 15, this.edgeMatDark);
+                group.add(plinth);
+
+                const towerH = 6.9;
+                const bSpread = 0.68;
+                const tSpread = 0.18;
+                const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+                corners.forEach(([cx, cz]) => {
+                    const leg = this.createBeam(
+                        new THREE.Vector3(cx * bSpread, 0.16, cz * bSpread),
+                        new THREE.Vector3(cx * tSpread, towerH, cz * tSpread),
+                        0.065,
+                        this.mats.graphite
+                    );
+                    group.add(leg);
+                });
+
+                const tiers = 5;
+                for (let i = 0; i < tiers; i++) {
+                    const t0 = i / tiers;
+                    const t1 = (i + 1) / tiers;
+                    const y0 = 0.16 + t0 * (towerH - 0.16);
+                    const y1 = 0.16 + t1 * (towerH - 0.16);
+                    const s0 = bSpread + (tSpread - bSpread) * t0;
+                    const s1 = bSpread + (tSpread - bSpread) * t1;
+
+                    for (let c = 0; c < 4; c++) {
+                        const [xA, zA] = corners[c];
+                        const [xB, zB] = corners[(c + 1) % 4];
+
+                        const brace = this.createBeam(
+                            new THREE.Vector3(xA * s0, y0, zA * s0),
+                            new THREE.Vector3(xB * s1, y1, zB * s1),
+                            0.028,
+                            this.mats.steelGray
+                        );
+                        group.add(brace);
+
+                        if (i > 0) {
+                            const horiz = this.createBeam(
+                                new THREE.Vector3(xA * s0, y0, zA * s0),
+                                new THREE.Vector3(xB * s0, y0, zB * s0),
+                                0.032,
+                                this.mats.graphite
+                            );
+                            group.add(horiz);
+                        }
+                    }
+                }
+
+                const headGroup = new THREE.Group();
+                headGroup.position.set(0, towerH + 0.1, 0);
+
+                const nacelle = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.38, 0.34, 0.88),
+                    this.mats.whiteMatte
+                );
+                nacelle.castShadow = true;
+                this.addArchitecturalEdges(nacelle, 15, this.edgeMatDark);
+                headGroup.add(nacelle);
+
+                const tailBoom = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.04, 0.04, 1.05),
+                    this.mats.graphite
+                );
+                tailBoom.position.z = -0.82;
+                headGroup.add(tailBoom);
+
+                const tailFin = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.03, 0.62, 0.45),
+                    this.mats.alabasterStone
+                );
+                tailFin.position.set(0, 0.16, -1.25);
+                this.addArchitecturalEdges(tailFin, 15, this.edgeMatDark);
+                headGroup.add(tailFin);
+
+                this.rotorGroup = new THREE.Group();
+                this.rotorGroup.position.set(0, 0, 0.52);
+
+                const hub = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18, 0.22, 0.28, 16),
+                    this.mats.graphite
+                );
+                hub.rotation.x = Math.PI / 2;
+                this.addArchitecturalEdges(hub, 20, this.edgeMatDark);
+                this.rotorGroup.add(hub);
+
+                const outerRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.95, 0.018, 8, 32),
+                    this.mats.steelGray
+                );
+                this.rotorGroup.add(outerRing);
+
+                const bladeCount = 10;
+                for (let i = 0; i < bladeCount; i++) {
+                    const angle = (i / bladeCount) * Math.PI * 2;
+                    const pivot = new THREE.Group();
+                    pivot.rotation.z = angle;
+
+                    const spoke = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.025, 1.85, 0.025),
+                        this.mats.graphite
+                    );
+                    spoke.position.y = 0.92;
+                    pivot.add(spoke);
+
+                    const sail = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.28, 1.05, 0.02),
+                        this.mats.whiteMatte
+                    );
+                    sail.position.set(0.06, 1.28, 0);
+                    sail.rotation.y = 0.34;
+                    sail.castShadow = true;
+                    this.addArchitecturalEdges(sail, 15, this.edgeMatDark);
+                    pivot.add(sail);
+
+                    this.rotorGroup.add(pivot);
+                }
+
+                headGroup.add(this.rotorGroup);
+                group.add(headGroup);
+                parent.add(group);
+            }
+
+            buildArchitecturalBarn(parent, px, pz, farm) {
+                const group = new THREE.Group();
+                group.position.set(px, 0.02, pz);
+                const accent = farm?.color
+                    ? new THREE.MeshStandardMaterial({ color: farm.color, roughness: 0.4 })
+                    : this.mats.bioGreen;
+                if (farm) {
+                    group.userData.pick = { kind: 'farm', id: farm.id };
+                    const k = Number.isFinite(farm.K) ? ` · K ${Math.round(farm.K).toLocaleString('uk-UA')} %` : '';
+                    this.addLabel(group, farm.name + k, 0, 6.9, 0);
+                }
+
+                const w = 6.5;
+                const d = 4.4;
+                const wallH = 2.65;
+
+                const foundation = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.28, 0.24, d + 0.28),
+                    this.mats.graphite
+                );
+                foundation.position.y = 0.12;
+                foundation.receiveShadow = true;
+                this.addArchitecturalEdges(foundation, 15, this.edgeMatDark);
+                group.add(foundation);
+
+                const lowerBody = new THREE.Mesh(
+                    new THREE.BoxGeometry(w, wallH, d),
+                    this.mats.whiteMatte
+                );
+                lowerBody.position.y = 0.24 + wallH / 2;
+                lowerBody.castShadow = true;
+                lowerBody.receiveShadow = true;
+                this.addArchitecturalEdges(lowerBody, 15, this.edgeMatDark);
+                group.add(lowerBody);
+
+                for (let x = -w / 2 + 0.55; x <= w / 2 - 0.55; x += 0.68) {
+                    if (Math.abs(x) < 1.15) continue;
+                    const frontBatten = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.04, wallH - 0.08, 0.04),
+                        this.mats.alabasterStone
+                    );
+                    frontBatten.position.set(x, 0.24 + wallH / 2, d / 2 + 0.01);
+                    group.add(frontBatten);
+                }
+
+                const halfW = w / 2;
+                const midX = halfW * 0.56;
+                const midY = 1.32;
+                const peakY = 2.28;
+
+                const gambrelShape = new THREE.Shape();
+                gambrelShape.moveTo(-halfW, 0);
+                gambrelShape.lineTo(halfW, 0);
+                gambrelShape.lineTo(midX, midY);
+                gambrelShape.lineTo(0, peakY);
+                gambrelShape.lineTo(-midX, midY);
+                gambrelShape.closePath();
+
+                const loftExtrude = new THREE.ExtrudeGeometry(gambrelShape, {
+                    depth: d,
+                    bevelEnabled: false
+                });
+                loftExtrude.translate(0, 0, -d / 2);
+
+                const loftVolume = new THREE.Mesh(loftExtrude, this.mats.whiteMatte);
+                loftVolume.position.y = 0.24 + wallH;
+                loftVolume.castShadow = true;
+                loftVolume.receiveShadow = true;
+                this.addArchitecturalEdges(loftVolume, 15, this.edgeMatDark);
+                group.add(loftVolume);
+
+                const roofOverhang = 0.34;
+                const roofDepth = d + roofOverhang * 2;
+                const roofThick = 0.14;
+                const roofBaseY = 0.24 + wallH;
+
+                const roofSegments = [
+                    { p1: new THREE.Vector2(-halfW - 0.16, -0.11), p2: new THREE.Vector2(-midX, midY) },
+                    { p1: new THREE.Vector2(-midX, midY), p2: new THREE.Vector2(0, peakY) },
+                    { p1: new THREE.Vector2(0, peakY), p2: new THREE.Vector2(midX, midY) },
+                    { p1: new THREE.Vector2(midX, midY), p2: new THREE.Vector2(halfW + 0.16, -0.11) }
+                ];
+
+                roofSegments.forEach(seg => {
+                    const dx = seg.p2.x - seg.p1.x;
+                    const dy = seg.p2.y - seg.p1.y;
+                    const len = Math.hypot(dx, dy) + 0.06;
+                    const angle = Math.atan2(dy, dx);
+                    const cx = (seg.p1.x + seg.p2.x) * 0.5;
+                    const cy = (seg.p1.y + seg.p2.y) * 0.5;
+
+                    const slopeSlab = new THREE.Mesh(
+                        new THREE.BoxGeometry(len, roofThick, roofDepth),
+                        this.mats.graphite
+                    );
+                    slopeSlab.position.set(cx, roofBaseY + cy + roofThick * 0.45, 0);
+                    slopeSlab.rotation.z = angle;
+                    slopeSlab.castShadow = true;
+                    this.addArchitecturalEdges(slopeSlab, 15, this.edgeMatDark);
+                    group.add(slopeSlab);
+
+                    const snow = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, 0.11, roofDepth + 0.04), this.mats.snow);
+                    snow.position.copy(slopeSlab.position);
+                    snow.position.x += -Math.sin(angle) * 0.12;
+                    snow.position.y += Math.cos(angle) * 0.12;
+                    snow.rotation.z = angle;
+                    this.addSnow(group, snow);
+                });
+
+                const cupolaY = roofBaseY + peakY;
+                const cupolaBody = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.92, 0.72, 0.92),
+                    this.mats.whiteMatte
+                );
+                cupolaBody.position.set(0, cupolaY + 0.32, 0);
+                cupolaBody.castShadow = true;
+                this.addArchitecturalEdges(cupolaBody, 15, this.edgeMatDark);
+                group.add(cupolaBody);
+
+                const cupolaVent = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.56, 0.34, 0.96),
+                    accent
+                );
+                cupolaVent.position.set(0, cupolaY + 0.34, 0);
+                group.add(cupolaVent);
+
+                const cupolaCap = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.76, 0.48, 4),
+                    this.mats.graphite
+                );
+                cupolaCap.rotation.y = Math.PI / 4;
+                cupolaCap.position.set(0, cupolaY + 0.92, 0);
+                cupolaCap.castShadow = true;
+                this.addArchitecturalEdges(cupolaCap, 15, this.edgeMatDark);
+                group.add(cupolaCap);
+
+                const capSnow = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.31, 4), this.mats.snow);
+                capSnow.rotation.y = Math.PI / 4;
+                capSnow.position.set(0, cupolaY + 1.05, 0);
+                this.addSnow(group, capSnow);
+
+                const hayBeam = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.12, 0.12, 0.75),
+                    this.mats.graphite
+                );
+                hayBeam.position.set(0, roofBaseY + peakY - 0.25, d / 2 + 0.28);
+                group.add(hayBeam);
+
+                const hayDoorFrame = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.06, 1.06, 0.08),
+                    this.mats.graphite
+                );
+                hayDoorFrame.position.set(0, roofBaseY + 0.95, d / 2 + 0.02);
+                group.add(hayDoorFrame);
+
+                const hayDoor = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.9, 0.9, 0.09),
+                    accent
+                );
+                hayDoor.position.set(0, roofBaseY + 0.95, d / 2 + 0.03);
+                this.addArchitecturalEdges(hayDoor, 15, this.edgeMatDark);
+                group.add(hayDoor);
+
+                const doorW = 2.05;
+                const doorH = 2.02;
+                const doorZ = d / 2 + 0.03;
+
+                const doorOuterFrame = new THREE.Mesh(
+                    new THREE.BoxGeometry(doorW + 0.18, doorH + 0.12, 0.08),
+                    this.mats.graphite
+                );
+                doorOuterFrame.position.set(0, 0.24 + doorH / 2, doorZ);
+                group.add(doorOuterFrame);
+
+                const leafW = doorW * 0.475;
+                [-1, 1].forEach(side => {
+                    const lx = side * (doorW * 0.255);
+                    const ly = 0.24 + doorH / 2;
+
+                    const leaf = new THREE.Mesh(
+                        new THREE.BoxGeometry(leafW, doorH - 0.06, 0.09),
+                        accent
+                    );
+                    leaf.position.set(lx, ly, doorZ + 0.015);
+                    this.addArchitecturalEdges(leaf, 15, this.edgeMatDark);
+                    group.add(leaf);
+
+                    const pBL = new THREE.Vector3(lx - leafW * 0.42, ly - doorH * 0.42, doorZ + 0.065);
+                    const pTR = new THREE.Vector3(lx + leafW * 0.42, ly + doorH * 0.42, doorZ + 0.065);
+                    const pTL = new THREE.Vector3(lx - leafW * 0.42, ly + doorH * 0.42, doorZ + 0.065);
+                    const pBR = new THREE.Vector3(lx + leafW * 0.42, ly - doorH * 0.42, doorZ + 0.065);
+
+                    group.add(this.createBeam(pBL, pTR, 0.065, this.mats.whiteMatte));
+                    group.add(this.createBeam(pTL, pBR, 0.065, this.mats.whiteMatte));
+                });
+
+                [-2.25, 2.25].forEach(wx => this.addWindow(group, wx, 1.65, d / 2, 0, 1, farm));
+                [-1, 1].forEach(side => [-1.05, 1.05].forEach(wz =>
+                    this.addWindow(group, side * w / 2, 1.65, wz, side * Math.PI / 2, 1, farm)));
+                this.addWindow(group, 0, roofBaseY + 1.72, d / 2, 0, 0.5, farm);
+
+                parent.add(group);
+            }
+
+            addWindow(parent, x, y, z, rotY, scale = 1, farm = null) {
+                const win = new THREE.Group();
+                win.position.set(x, y, z);
+                win.rotation.y = rotY;
+                win.scale.setScalar(scale);
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.08), this.mats.graphite);
+                frame.position.z = 0.02;
+                const pane = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.09), this.mats.windowDark);
+                pane.position.z = 0.03;
+                const barV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 0.02), this.mats.graphite);
+                barV.position.z = 0.085;
+                const barH = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.02), this.mats.graphite);
+                barH.position.z = 0.085;
+                const halo = new THREE.Sprite(this.haloMat);
+                halo.scale.set(1.7, 1.7, 1);
+                halo.position.z = 0.2;
+                win.add(frame, pane, barV, barH, halo);
+                this.windows.push({ pane, halo, farm });
+                parent.add(win);
+            }
+
+            addLabel(parent, text, x, y, z) {
+                const c = document.createElement('canvas');
+                const g = c.getContext('2d');
+                const font = '600 40px -apple-system, "Segoe UI", Roboto, sans-serif';
+                g.font = font;
+                c.width = Math.ceil(g.measureText(text).width) + 40;
+                c.height = 64;
+                g.font = font;
+                g.fillStyle = 'rgba(255,255,255,0.92)';
+                g.fillRect(0, 0, c.width, c.height);
+                g.fillStyle = '#18181B';
+                g.textBaseline = 'middle';
+                g.fillText(text, 20, 34);
+                const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false, toneMapped: false }));
+                label.material.map.colorSpace = THREE.SRGBColorSpace;
+                label.scale.set(c.width / 90, c.height / 90, 1);
+                label.position.set(x, y, z);
+                label.renderOrder = 10;
+                parent.add(label);
+            }
+
+            addSnow(parent, mesh) {
+                mesh.userData.snow = true;
+                mesh.visible = SEASONS[this.season].snow;
+                parent.add(mesh);
+            }
+
+            buildEnergyCabinet(parent, index) {
+                const group = new THREE.Group();
+                group.position.set(7.65, 0.02, 0.85 - index * REACTOR_PITCH);
+                group.rotation.y = -0.22;
+
+                const w = 1.68;
+                const h = 2.65;
+                const d = 1.25;
+
+                const plinth = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.16, 0.22, d + 0.16),
+                    this.mats.graphite
+                );
+                plinth.position.y = 0.11;
+                plinth.receiveShadow = true;
+                this.addArchitecturalEdges(plinth, 15, this.edgeMatDark);
+                group.add(plinth);
+
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(w, h, d),
+                    this.mats.whiteMatte
+                );
+                body.position.y = 0.22 + h / 2;
+                body.castShadow = true;
+                body.receiveShadow = true;
+                this.addArchitecturalEdges(body, 15, this.edgeMatDark);
+                group.add(body);
+
+                const cap = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.1, 0.16, d + 0.1),
+                    this.mats.graphite
+                );
+                cap.position.y = 0.22 + h + 0.08;
+                cap.castShadow = true;
+                this.addArchitecturalEdges(cap, 15, this.edgeMatDark);
+                group.add(cap);
+
+                const statusLed = new THREE.Mesh(
+                    new THREE.BoxGeometry(w * 0.72, 0.075, 0.06),
+                    this.mats.bioGlow
+                );
+                statusLed.position.set(0, 0.22 + h - 0.16, d / 2 + 0.01);
+                group.add(statusLed);
+
+                const boltShape = new THREE.Shape();
+                boltShape.moveTo(0.12, 0.72);
+                boltShape.lineTo(-0.34, 0.04);
+                boltShape.lineTo(-0.04, 0.04);
+                boltShape.lineTo(-0.18, -0.72);
+                boltShape.lineTo(0.36, -0.02);
+                boltShape.lineTo(0.05, -0.02);
+                boltShape.closePath();
+
+                const boltGeo = new THREE.ExtrudeGeometry(boltShape, {
+                    depth: 0.08,
+                    bevelEnabled: false
+                });
+                const boltMesh = new THREE.Mesh(boltGeo, this.mats.bioGreen);
+                boltMesh.position.set(0, 0.22 + h * 0.46, d / 2 - 0.01);
+                this.addArchitecturalEdges(boltMesh, 15, this.edgeMatDark);
+                group.add(boltMesh);
+
+                for (let row = 0; row < 3; row++) {
+                    const louver = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.05, 0.08, d * 0.65),
+                        this.mats.graphite
+                    );
+                    louver.position.set(w / 2 + 0.01, 0.75 + row * 0.24, 0);
+                    group.add(louver);
+                }
+
+                const snow = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), this.mats.snow);
+                snow.position.y = 0.22 + h + 0.23;
+                this.addSnow(group, snow);
+                parent.add(group);
+            }
+
+            rebuildFarm() {
+                this.clearGroup(this.staticGroup);
+                this.windows = [];
+                const g = this.staticGroup;
+                this.buildFloatingPlatform(g);
+                this.buildSign(g);
+                this.buildPerimeterRailing(g);
+                this.buildWindTurbine(g);
+                this.reactorList().forEach((_, i) => this.buildEnergyCabinet(g, i));
+                const pipe = (a, b) => g.add(this.createBeam(new THREE.Vector3(...a), new THREE.Vector3(...b), 0.14, this.mats.steelGray));
+                for (let col = 0; col < this.barnsW; col++) {
+                    for (let row = 0; row < this.barnsL; row++) {
+                        const farm = this.system?.farms[row * this.barnsW + (this.barnsW - 1 - col)];   // перше господарство — ліворуч
+                        if (this.system && !farm) continue;
+                        const x = BARN_X - col * BARN_PITCH_X, z = BARN_Z - row * BARN_PITCH_Z;
+                        this.buildArchitecturalBarn(g, x, z, farm);
+                        // гноєпроводи до головного амбара
+                        if (row > 0) pipe([x + 2.6, 0.3, z + 2.2], [x + 2.6, 0.3, z + BARN_PITCH_Z - 2.2]);
+                        else if (col > 0) pipe([x + 3.25, 0.3, z - 1.4], [x + BARN_PITCH_X - 3.25, 0.3, z - 1.4]);
+                    }
+                }
+
+                const b = this.bounds();
+                const reach = Math.max(b.w, b.d) * 0.75 + 3;
+                const sc = this.keyLight.shadow.camera;
+                sc.left = sc.bottom = -reach;
+                sc.right = sc.top = reach;
+                sc.far = 110;
+                sc.updateProjectionMatrix();
+                this.keyLight.position.set(b.cx + 16, 34, b.cz + 22);
+                this.keyLight.target.position.set(b.cx, 0, b.cz);
+                this.contactShadowMesh.position.set(b.cx, -4.18, b.cz);
+
+                this.buildNature();
+            }
+
+            buildNature() {
+                this.clearGroup(this.natureGroup);
+                seed = 12345;
+                const s = SEASONS[this.season];
+                const b = this.bounds();
+                const g = this.natureGroup;
+
+                // ділянки, де не росте трава
+                const busy = [[2.0, 7.4, -4.6 - (this.reactorList().length - 1) * REACTOR_PITCH, 2.4], ...this.reactorList().map((_, i) => [6.6, 8.8, -0.3 - i * REACTOR_PITCH, 2.0 - i * REACTOR_PITCH]), [b.xMin + 1.3, b.xMin + 3.3, 0.35, 2.35]];
+                for (let col = 0; col < this.barnsW; col++) for (let row = 0; row < this.barnsL; row++) {
+                    const x = BARN_X - col * BARN_PITCH_X, z = BARN_Z - row * BARN_PITCH_Z;
+                    busy.push([x - 3.5, x + 3.5, z - 2.5, z + 2.5]);
+                }
+                const free = () => {
+                    for (let i = 0; i < 20; i++) {
+                        const x = b.xMin + 0.4 + rnd() * (b.w - 0.8), z = b.zMin + 0.4 + rnd() * (b.d - 0.8);
+                        if (!busy.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3])) return [x, z];
+                    }
+                    return [b.xMax - 1, b.zMax - 1];
+                };
+
+                const ground = new THREE.Mesh(new THREE.BoxGeometry(b.w - 0.3, 0.03, b.d - 0.3),
+                    new THREE.MeshStandardMaterial({ color: s.ground, roughness: 1 }));
+                ground.position.set(b.cx, 0.0, b.cz);
+                ground.receiveShadow = true;
+                g.add(ground);
+
+                const dummy = new THREE.Object3D();
+                const scatter = (geo, mat, count, setup) => {
+                    const im = new THREE.InstancedMesh(geo, mat, count);
+                    for (let i = 0; i < count; i++) {
+                        const [x, z] = free();
+                        dummy.position.set(x, 0, z);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        setup(dummy);
+                        dummy.updateMatrix();
+                        im.setMatrixAt(i, dummy.matrix);
+                    }
+                    im.receiveShadow = true;
+                    g.add(im);
+                };
+                const area = b.w * b.d;
+
+                if (s.blade) {
+                    this.mats.grass.color.setHex(s.blade);
+                    const blade = new THREE.ConeGeometry(0.035, 0.22, 4);
+                    blade.translate(0, 0.11, 0);
+                    scatter(blade, this.mats.grass, Math.round(area * (this.season === 'spring' ? 2.5 : 4)), o => {
+                        o.rotation.set((rnd() - 0.5) * 0.6, rnd() * 6, (rnd() - 0.5) * 0.6);
+                        o.scale.setScalar(0.6 + rnd() * 0.8);
+                    });
+                }
+                if (this.season === 'winter' || this.season === 'spring') {
+                    const mound = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+                    const spring = this.season === 'spring';
+                    scatter(mound, this.mats.snow, Math.round(area * (spring ? 0.14 : 0.3)), o => {
+                        const r = 0.2 + rnd() * (spring ? 0.55 : 0.45);
+                        o.position.y = 0.012;
+                        o.rotation.y = rnd() * 6;
+                        o.scale.set(r, spring ? 0.09 : 0.12 + rnd() * 0.1, r * (0.5 + rnd() * 0.5));
+                    });
+                }
+                if (this.season === 'spring') {
+                    scatter(new THREE.SphereGeometry(0.06, 6, 4), this.mats.bloom, Math.round(area * 0.35), o => o.position.y = 0.18);
+                }
+                if (this.season === 'autumn') {
+                    // проблиски землі серед трави
+                    const soil = new THREE.MeshStandardMaterial({ color: 0x7A5637, roughness: 1 });
+                    scatter(new THREE.CircleGeometry(1, 9), soil, Math.round(area * 0.22), o => {
+                        const r = 0.18 + rnd() * 0.42;
+                        o.position.y = 0.017 + rnd() * 0.004;
+                        o.rotation.set(-Math.PI / 2, 0, rnd() * 6);
+                        o.scale.set(r, r * (0.4 + rnd() * 0.5), 1);
+                    });
+                    // трохи опалого листя під деревом
+                    const leafGeo = new THREE.CircleGeometry(0.09, 5);
+                    const leafMat = new THREE.MeshStandardMaterial({ color: 0xD9701A, roughness: 1 });
+                    for (let i = 0; i < 45; i++) {
+                        const leaf = new THREE.Mesh(leafGeo, leafMat.clone());
+                        const a = rnd() * 6.28, r = 0.2 + rnd() * 1.2;
+                        leaf.position.set(-5.15 + Math.cos(a) * r, 0.03, 3.35 + Math.sin(a) * r);
+                        leaf.rotation.set(-Math.PI / 2, 0, rnd() * 6);
+                        g.add(leaf);
+                    }
+                    leafMat.dispose();
+                }
+                this.buildTree(g, -5.15, 3.35);
+            }
+
+            buildTree(parent, x, z) {
+                const s = SEASONS[this.season];
+                const tree = new THREE.Group();
+                tree.position.set(x, 0, z);
+                const V = (a, b, c) => new THREE.Vector3(a, b, c);
+                const branch = (p1, p2, t) => {
+                    tree.add(this.createBeam(p1, p2, t, this.mats.trunk));
+                    if (this.season === 'winter') {
+                        const up = V(0, t * 0.6, 0);
+                        tree.add(this.createBeam(p1.clone().lerp(p2, 0.15).add(up), p2.clone().add(up), t * 0.8, this.mats.snow));
+                    }
+                };
+                branch(V(0, 0, 0), V(0, 1.45, 0), 0.3);
+                const tips = [V(-0.85, 2.35, 0.15), V(0.85, 2.5, -0.1), V(0.1, 3.15, 0.1), V(-0.15, 2.45, -0.75), V(0.2, 2.2, 0.8)];
+                tips.forEach(tip => {
+                    branch(V(0, 1.3, 0), tip, 0.13);
+                    branch(tip.clone().multiplyScalar(0.8).setY(tip.y - 0.25), tip.clone().add(V(tip.x * 0.35, 0.5, tip.z * 0.35 + 0.15)), 0.06);
+                });
+
+                if (s.crown) {
+                    this.mats.crown.color.setHex(s.crown);
+                    const blobs = [...tips.map(t => [t, 0.66]), [V(0, 2.5, 0), 0.9]];
+                    blobs.forEach(([c, r]) => {
+                        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), this.mats.crown);
+                        m.position.copy(c);
+                        m.castShadow = true;
+                        tree.add(m);
+                    });
+                    if (this.season !== 'autumn') {
+                        const apples = this.season === 'summer';
+                        const geo = new THREE.SphereGeometry(apples ? 0.12 : 0.065, 10, 8);
+                        blobs.forEach(([c, r]) => {
+                            for (let i = 0; i < (apples ? 5 : 16); i++) {
+                                const dir = V(rnd() - 0.5, rnd() - 0.45, rnd() - 0.35).normalize();
+                                const m = new THREE.Mesh(geo, this.mats.bloom);
+                                m.position.copy(c).addScaledVector(dir, r * 0.98);
+                                tree.add(m);
+                            }
+                        });
+                    }
+                } else {
+                    tips.forEach(tip => {
+                        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.27, 1), this.mats.snow);
+                        m.position.copy(tip).add(V(0, 0.1, 0));
+                        m.scale.y = 0.55;
+                        m.castShadow = true;
+                        tree.add(m);
+                    });
+                }
+                parent.add(tree);
+            }
+
+            buildSnowfall() {
+                const n = 2600;
+                const pos = new Float32Array(n * 3);
+                for (let i = 0; i < n; i++) pos.set([rnd(), rnd(), rnd()], i * 3);
+                this.snowSeeds = pos.slice();
+                const c = document.createElement('canvas');
+                c.width = c.height = 32;
+                const g = c.getContext('2d');
+                g.fillStyle = '#fff';
+                g.beginPath();
+                g.arc(16, 16, 14, 0, Math.PI * 2);
+                g.fill();
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                this.snowfall = new THREE.Points(geo, new THREE.PointsMaterial({
+                    size: 0.24, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false
+                }));
+                this.snowfall.frustumCulled = false;
+                this.scene.add(this.snowfall);
+            }
+
+            updateSnowfall(t) {
+                if (!this.snowfall.visible) return;
+                const b = this.bounds(), a = this.snowfall.geometry.attributes.position, p = a.array, s = this.snowSeeds;
+                for (let i = 0; i < p.length; i += 3) {
+                    const fall = (s[i + 1] - t * (0.05 + s[i] * 0.03)) % 1;
+                    p[i] = b.xMin - 2 + s[i] * (b.w + 4) + Math.sin(t + s[i + 2] * 20) * 0.3;
+                    p[i + 1] = (fall < 0 ? fall + 1 : fall) * 12;
+                    p[i + 2] = b.zMin - 2 + s[i + 2] * (b.d + 4);
+                }
+                a.needsUpdate = true;
+            }
+
+            applySeason() {
+                const s = SEASONS[this.season];
+                this.scene.background.setHex(s.sky);
+                this.scene.fog.color.setHex(s.sky);
+                this.snowfall.visible = s.snow;
+                [this.staticGroup, this.reactorMountGroup].forEach(g =>
+                    g.traverse(o => { if (o.userData.snow) o.visible = s.snow; }));
+            }
+
+            fitCamera(instant = false) {
+                const b = this.bounds();
+                const target = new THREE.Vector3(b.cx + 0.4, 1.2, b.cz);
+                const dir = new THREE.Vector3(-0.2, 0.42, 0.89).normalize();
+                const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+                const up = new THREE.Vector3().crossVectors(dir, right);
+                const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+                const tanH = tanV * this.camera.aspect;
+                // місце під панель праворуч на широких екранах
+                const wide = window.innerWidth > 900 && this.panel.open && this.panel.style.display !== 'none';
+                const freeW = wide ? 1 - 290 / window.innerWidth : 0.96;
+                let dist = 10;
+                for (const x of [b.xMin, b.xMax]) for (const z of [b.zMin, b.zMax]) for (const y of [-1.5, 5]) {
+                    const p = new THREE.Vector3(x, y, z).sub(target);
+                    const depth = p.dot(dir);
+                    dist = Math.max(dist,
+                        depth + Math.abs(p.dot(right)) / (tanH * freeW),
+                        depth + Math.abs(p.dot(up)) / (tanV * 0.84));
+                }
+                if (wide) target.addScaledVector(right, dist * tanH * (1 - freeW));
+                const pos = target.clone().addScaledVector(dir, dist);
+                this.controls.maxDistance = Math.max(48, dist * 1.6);
+                this.camera.far = Math.max(200, dist * 4);
+                this.camera.updateProjectionMatrix();
+                this.scene.fog.density = 0.2 / Math.max(14, dist * 1.3) * 0.5;
+                if (instant) {
+                    this.camera.position.copy(pos);
+                    this.controls.target.copy(target);
+                    this.camGoal = null;
+                } else this.camGoal = { pos, target };
+            }
+
+            /* ---------- стан і API ---------- */
+            context() {
+                return { season: this.season, barnsWidth: this.barnsW, barnsLength: this.barnsL,
+                         barns: this.barnsW * this.barnsL, reactors: this.reactorList().length, reactor: REACTOR_TYPES[this.activeReactorIndex].id, fill: this.fill };
+            }
+
+            getState() {
+                return structuredClone({ ...this.context(), system: this.system, inputs: this.inputs, results: this.results, powered: this.powered });
+            }
+
+            update() {
+                let r;
+                try {
+                    r = { ...(this.external ?? this.calculator(structuredClone(this.inputs), this.context())) };
+                } catch (err) {
+                    console.error('BiogasAPI: помилка калькулятора', err);
+                    r = {};
+                }
+                const need = Number.isFinite(r.E_need) ? r.E_need : null;
+                const net = Number.isFinite(r.E) ? Math.max(0, r.E - (r.E_heat || 0)) : null;
+                if (!Number.isFinite(r.K)) r.K = net !== null && need > 0 ? net / need * 100 : null;
+                this.results = r;
+                this.powered = this.forcedPower ?? (r.K !== null ? r.K >= 100 : need === 0 && r.E > 0);
+
+                const isLit = farm => farm.lit ?? (farm.K !== null && farm.K >= 100);
+                if (this.system) {                       // цифри рахує сайт, не сцена
+                    this.results = {};
+                    this.powered = this.forcedPower ?? (this.system.farms.length > 0 && this.system.farms.every(isLit));
+                }
+                this.windows.forEach(({ pane, halo, farm }) => {
+                    const on = this.forcedPower ?? (farm ? isLit(farm) : this.powered);
+                    pane.material = on ? this.mats.windowLit : this.mats.windowDark;
+                    halo.visible = on;
+                });
+                this.syncUI();
+
+                const state = this.getState();
+                const key = JSON.stringify(state);
+                if (key === this.lastEmitted) return;
+                this.lastEmitted = key;
+                this.listeners.forEach(fn => fn(state));
+                window.dispatchEvent(new CustomEvent('biogas:change', { detail: state }));
+            }
+
+            setSeason(season) {
+                if (!SEASONS[season]) throw new Error('Невідомий сезон: ' + season);
+                this.season = season;
+                this.buildNature();
+                this.applySeason();
+                this.update();
+            }
+
+            setBarns(width, length) {
+                const clamp = (v, max, old) => Number.isFinite(+v) ? Math.min(max, Math.max(1, Math.round(+v))) : old;
+                this.barnsW = clamp(width, 4, this.barnsW);
+                this.barnsL = clamp(length, 3, this.barnsL);
+                const hadSystem = !!this.system;
+                this.system = null;
+                this.signature = '';
+                if (hadSystem) this.showDemoUI(true);
+                this.rebuildFarm();
+                this.buildReactors();
+                this.fitCamera();
+                this.update();
+            }
+
+            setFill(fraction) {
+                if (!Number.isFinite(+fraction)) return;
+                this.fill = Math.min(1, Math.max(0, +fraction));
+                this.update();
+            }
+
+            setSystem(data) {
+                if (!data) return this.setBarns(this.barnsW, this.barnsL);
+                const season = data.season ?? this.season;
+                if (!SEASONS[season]) throw new Error('Невідомий сезон: ' + season);
+                const farms = (data.farms ?? []).slice(0, MAX_FARMS).map((f, i) => ({
+                    id: f.id ?? i, name: String(f.name ?? `Господарство ${i + 1}`), color: f.color ?? null,
+                    K: Number.isFinite(f.K) ? f.K : null, lit: typeof f.lit === 'boolean' ? f.lit : null
+                }));
+                const reactors = (data.reactors ?? []).slice(0, MAX_REACTORS).map((r, i) => {
+                    if (!REACTOR_TYPES.some(t => t.id === r.type)) throw new Error('Невідомий реактор: ' + r.type);
+                    return { id: r.id ?? i, name: r.name ? String(r.name) : '', type: r.type, heated: !!r.heated,
+                             load: Number.isFinite(r.load) ? Math.min(1, Math.max(0, r.load)) : null };
+                });
+                const hidden = { farms: Math.max(0, (data.farms?.length ?? 0) - MAX_FARMS),
+                                 reactors: Math.max(0, (data.reactors?.length ?? 0) - MAX_REACTORS) };
+
+                const signature = JSON.stringify([season, farms, reactors]);
+                const layout = () => [this.barnsW, this.barnsL, this.reactorList().length].join();
+                const oldLayout = layout();
+                this.system = { farms, reactors, hidden };
+                this.showDemoUI(false);
+                this.season = season;
+                this.barnsW = Math.max(1, Math.min(4, farms.length));
+                this.barnsL = Math.max(1, Math.ceil(farms.length / 4));
+                if (signature !== this.signature) {
+                    this.signature = signature;
+                    this.rebuildFarm();
+                    this.buildReactors();
+                    this.applySeason();
+                }
+                if (layout() !== oldLayout) this.fitCamera();
+                this.update();
+                return { hidden };
+            }
+
+            showDemoUI(show) {
+                const visible = show && !this.embed;
+                this.panel.style.display = visible ? '' : 'none';
+                document.querySelector('.ui-layer').style.display = visible ? '' : 'none';
+            }
+
+            initPicking() {
+                const el = this.renderer.domElement, ray = new THREE.Raycaster();
+                let down = null;
+                el.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+                el.addEventListener('pointerup', e => {
+                    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+                    const r = el.getBoundingClientRect();
+                    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1,
+                        -(e.clientY - r.top) / r.height * 2 + 1), this.camera);
+                    for (const hit of ray.intersectObjects([this.staticGroup, this.reactorMountGroup], true)) {
+                        let o = hit.object;
+                        while (o && !o.userData.pick) o = o.parent;
+                        if (o) return this.emitSelect(o.userData.pick);
+                    }
+                });
+            }
+
+            emitSelect(pick) {
+                window.dispatchEvent(new CustomEvent('biogas:select', { detail: pick }));
+                this.post('select', pick);
+            }
+
+            post(event, detail) {
+                if (window.parent === window) return;
+                const origin = new URLSearchParams(location.search).get('parent') || '*';
+                window.parent.postMessage({ type: 'biogas:event', event, detail }, origin);
+            }
+
+            listenParent() {
+                // BioGrid UA: + snapshot (PNG-експорт сцени на сайті)
+                const allowed = ['setSystem', 'setSeason', 'setPanelVisible', 'snapshot'];
+                const origin = new URLSearchParams(location.search).get('parent');
+                window.addEventListener('message', e => {
+                    const msg = e.data;
+                    if (e.source !== window.parent || window.parent === window) return;
+                    if (origin && e.origin !== origin) return;
+                    if (msg?.type !== 'biogas' || !allowed.includes(msg.method)) return;
+                    try { window.BiogasAPI[msg.method](...(msg.args ?? [])); }
+                    catch (err) { this.post('error', String(err.message)); }
+                });
+            }
+
+            initUI() {
+                const $ = id => document.getElementById(id);
+                this.panel = $('panel');
+                if (window.innerWidth <= 640 || this.embed) this.panel.open = false;
+                if (this.embed) {
+                    this.panel.style.display = 'none';
+                    document.querySelector('.ui-layer').style.display = 'none';
+                }
+
+                const dock = $('reactor-dock');
+                REACTOR_TYPES.forEach((item, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'reactor-btn';
+                    btn.innerHTML = `<span class="btn-num">${item.num}</span><span>${item.shortName}</span>`;
+                    btn.addEventListener('click', () => this.selectReactor(index));
+                    dock.appendChild(btn);
+                });
+                document.querySelectorAll('#seasons button').forEach(btn =>
+                    btn.addEventListener('click', () => this.setSeason(btn.dataset.s)));
+                $('wMinus').onclick = () => this.setBarns(this.barnsW - 1, this.barnsL);
+                $('wPlus').onclick = () => this.setBarns(this.barnsW + 1, this.barnsL);
+                $('lMinus').onclick = () => this.setBarns(this.barnsW, this.barnsL - 1);
+                $('lPlus').onclick = () => this.setBarns(this.barnsW, this.barnsL + 1);
+                $('fill').oninput = e => this.setFill(e.target.value / 100);
+                const read = e => Math.max(0, Number(e.target.value) || 0);
+                ['cows', 'pigs', 'poultry', 'sheep'].forEach(k =>
+                    $('in-' + k).oninput = e => { this.inputs.perBarn.animals[k] = read(e); this.update(); });
+                $('in-need').oninput = e => { this.inputs.perBarn.consumption = read(e); this.update(); };
+                this.panel.addEventListener('toggle', () => { if (this.windows) this.fitCamera(); });
+            }
+
+            syncUI() {
+                const $ = id => document.getElementById(id);
+                const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+                document.querySelectorAll('#seasons button').forEach(b => b.classList.toggle('active', b.dataset.s === this.season));
+                $('wVal').textContent = this.barnsW;
+                $('lVal').textContent = this.barnsL;
+                $('wMinus').disabled = this.barnsW <= 1;
+                $('wPlus').disabled = this.barnsW >= 4;
+                $('lMinus').disabled = this.barnsL <= 1;
+                $('lPlus').disabled = this.barnsL >= 3;
+                setVal('fill', Math.round(this.fill * 100));
+                $('fillVal').textContent = Math.round(this.fill * 100) + '%';
+                Object.entries(this.inputs.perBarn.animals).forEach(([k, v]) => { if ($('in-' + k)) setVal('in-' + k, v); });
+                setVal('in-need', this.inputs.perBarn.consumption);
+                const f = v => Number.isFinite(v) ? Math.round(v).toLocaleString('uk-UA') : '—';
+                const r = this.results;
+                $('o-E').textContent = f(r.E);
+                $('o-need').textContent = f(r.E_need);
+                $('o-K').textContent = f(r.K) + (Number.isFinite(r.K) ? ' %' : '');
+                $('o-M').textContent = f(r.M);
+                $('o-Q').textContent = f(r.E_heat);
+                $('status').textContent = this.powered ? 'Енергії вистачає — вікна світяться' : 'Енергії бракує — вікна темні';
+                $('status').classList.toggle('on', this.powered);
+            }
+
+            createAPI() {
+                return Object.freeze({
+                    version: 2,
+                    setSystem: data => this.setSystem(data),
+                    setSeason: s => this.setSeason(s),
+                    setBarns: (w, l) => this.setBarns(w, l),
+                    setReactor: id => {
+                        const i = REACTOR_TYPES.findIndex(r => r.id === id);
+                        if (i < 0) throw new Error('Невідомий реактор: ' + id);
+                        this.selectReactor(i);
+                    },
+                    setFill: v => this.setFill(v),
+                    setInputs: patch => { deepMerge(this.inputs, patch); this.update(); },
+                    setCalculator: fn => { this.calculator = fn ?? calculateBiogas; this.update(); },
+                    setResults: res => { this.external = res ? { ...res } : null; this.update(); },
+                    setPowered: v => { this.forcedPower = v ?? null; this.update(); },
+                    // BioGrid UA: знімок поточного кадру → подія 'snapshot' з data URL (PNG)
+                    snapshot: () => {
+                        this.renderer.render(this.scene, this.camera);
+                        const dataUrl = this.renderer.domElement.toDataURL('image/png');
+                        this.post('snapshot', dataUrl);
+                        return dataUrl;
+                    },
+                    setPanelVisible: v => { this.panel.style.display = v ? '' : 'none'; this.panel.open = !!v; this.fitCamera(); },
+                    getState: () => this.getState(),
+                    subscribe: fn => { this.listeners.add(fn); fn(this.getState()); return () => this.listeners.delete(fn); }
+                });
+            }
+
+            reactorList() {
+                if (this.system?.reactors.length) return this.system.reactors;
+                const type = REACTOR_TYPES[this.activeReactorIndex].id;
+                return Array.from({ length: this.system ? 1 : this.barnsL }, () => ({ type, load: null, heated: false }));
+            }
+
+            selectReactor(index) {
+                this.activeReactorIndex = index;
+                if (this.system) {                       // кнопки внизу міняють тип першого реактора
+                    const first = this.system.reactors[0];
+                    if (first) first.type = REACTOR_TYPES[index].id;
+                }
+                this.buildReactors();
+                this.update();
+            }
+
+            buildReactors() {
+                const list = this.reactorList();
+                document.querySelectorAll('.reactor-btn').forEach((btn, idx) =>
+                    btn.classList.toggle('active', REACTOR_TYPES[idx].id === list[0].type));
+
+                this.clearGroup(this.reactorMountGroup);
+                this.clearGroup(this.pipelineMountGroup);
+                this.agitators = [];
+                this.fillNodes = [];
+                this.bubbles = [];
+                this.energyPulses = [];
+                const builders = {
+                    lagoon: n => this.buildCoveredLagoon(n),
+                    plug_flow: n => this.buildPlugFlowReactor(n),
+                    complete_mix: n => this.buildCompleteMixReactor(n),
+                    fixed_film: n => this.buildFixedFilmReactor(n),
+                    dry_ferm: n => this.buildDryFermentationReactor(n)
+                };
+
+                list.forEach((item, i) => {
+                    const data = REACTOR_TYPES.find(r => r.id === item.type);
+                    const node = new THREE.Group();
+                    node.position.set(4.8, 0.03, -1.2 - i * REACTOR_PITCH);
+                    this.agitatorGroup = null;
+                    const before = this.fillNodes.length;
+                    builders[data.id](node);
+                    if (this.agitatorGroup) this.agitators.push(this.agitatorGroup);
+                    this.fillNodes.slice(before).forEach(m => m.userData.index = i);
+                    if (this.system) {
+                        node.userData.pick = { kind: 'reactor', id: item.id };
+                        const load = Number.isFinite(item.load) ? ` · ${Math.round(item.load * 100)} %` : '';
+                        this.addLabel(node, (item.name || data.shortName) + load, 0, 6.2, 0);
+                        if (item.heated) this.addFlame(node, 1.95, 2.0);
+                    }
+                    this.reactorMountGroup.add(node);
+
+                    const pipes = new THREE.Group();
+                    pipes.position.z = -i * REACTOR_PITCH;
+                    this.pipelineMountGroup.add(pipes);
+                    this.buildPipelinesAndFlow(data.inletOffset, data.outletOffset, pipes, i);
+                });
+                this.reactorMountGroup.traverse(o => { if (o.userData.snow) o.visible = SEASONS[this.season].snow; });
+            }
+
+            addFlame(parent, x, z) {
+                [[0xFF6A13, 0.24, 0.66], [0xFFD23F, 0.13, 0.4]].forEach(([color, r, h], i) => {
+                    const flame = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10),
+                        new THREE.MeshBasicMaterial({ color }));
+                    flame.position.set(x, h / 2 + 0.05, z + i * 0.16);
+                    parent.add(flame);
+                });
+            }
+
+            // вміст реактора: основа на висоті y, повна висота maxH; масштабується за this.fill
+            addFill(group, geometry, y, maxH, material = this.mats.slurry) {
+                geometry.computeBoundingBox();
+                const box = geometry.boundingBox;
+                geometry.translate(0, -box.min.y, 0);
+                geometry.scale(1, maxH / (box.max.y - box.min.y), 1);
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.y = y;
+                mesh.userData.shown = this.shownFill;
+                mesh.scale.y = Math.max(0.001, this.shownFill);
+                mesh.visible = this.shownFill > 0.005;
+                this.fillNodes.push(mesh);
+                group.add(mesh);
+                this.addBubbles(group, mesh, maxH, material === this.mats.biomass);
+                return mesh;
+            }
+
+            // бульбашки біогазу: у рідині спливають до поверхні, у сухому реакторі підіймаються над масою
+            addBubbles(group, fill, maxH, gas) {
+                const geo = fill.geometry;
+                geo.computeBoundingBox();
+                const half = geo.boundingBox.max;
+                const round = geo.type === 'CylinderGeometry';
+                const count = Math.min(90, Math.round(half.x * half.z * 28));
+                const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 10, 8), this.mats.bubble, count);
+                mesh.frustumCulled = false;
+                const ringOnly = fill.material !== this.mats.slurry && !gas;   // фіксована плівка: між касетами і стінкою
+                const seeds = Array.from({ length: count }, () => {
+                    const a = rnd() * Math.PI * 2, d = ringOnly ? 0.76 + rnd() * 0.16 : Math.sqrt(rnd()) * 0.9;
+                    return {
+                        x: round ? Math.cos(a) * d * half.x : (rnd() - 0.5) * 1.8 * half.x,
+                        z: round ? Math.sin(a) * d * half.z : (rnd() - 0.5) * 1.8 * half.z,
+                        phase: rnd(), speed: 0.35 + rnd() * 0.45, size: 0.5 + rnd() * 0.9
+                    };
+                });
+                group.add(mesh);
+                this.bubbles.push({ mesh, fill, maxH, gas, seeds, base: fill.position.y });
+            }
+
+            updateBubbles(t) {
+                const dummy = new THREE.Object3D();
+                this.bubbles.forEach(({ mesh, fill, maxH, gas, seeds, base }) => {
+                    mesh.visible = fill.visible;
+                    if (!mesh.visible) return;
+                    const level = maxH * fill.scale.y;
+                    const from = gas ? base + level * 0.92 : base + 0.04;
+                    const height = gas ? Math.max(0.15, maxH - level * 0.92) : Math.max(0.02, level - 0.08);
+                    seeds.forEach((b, i) => {
+                        const u = (t * b.speed / Math.max(0.5, height) + b.phase) % 1;
+                        dummy.position.set(b.x + Math.sin(t * 3 + i) * 0.03, from + u * height, b.z);
+                        dummy.scale.setScalar(b.size * (0.6 + u * 0.6) * (gas ? 0.7 : 1));
+                        dummy.updateMatrix();
+                        mesh.setMatrixAt(i, dummy.matrix);
+                    });
+                    mesh.instanceMatrix.needsUpdate = true;
+                });
+            }
+
+            clearGroup(group) {
+                group.traverse(o => {
+                    if (o === group) return;
+                    if (o.geometry && !o.isSprite) o.geometry.dispose();
+                    if ((o.isMesh || o.isSprite) && !o.material.userData.shared) {
+                        o.material.map?.dispose();
+                        o.material.dispose();
+                    }
+                    if (o.isInstancedMesh) o.dispose();
+                });
+                group.clear();
+            }
+
+            buildCoveredLagoon(group) {
+                const w = 3.9, d = 5.4, H = 0.9;
+                const box = (sx, sy, sz, x, y, z, mat) => {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+                    m.position.set(x, y, z);
+                    this.addArchitecturalEdges(m, 15, this.edgeMatDark);
+                    group.add(m);
+                    return m;
+                };
+                box(w, 0.12, d, 0, 0.06, 0, this.mats.alabasterStone);
+                box(0.2, H, d, -w / 2 + 0.1, H / 2, 0, this.mats.alabasterStone);
+                box(0.2, H, d, w / 2 - 0.1, H / 2, 0, this.mats.alabasterStone);
+                box(w - 0.4, H, 0.2, 0, H / 2, -d / 2 + 0.1, this.mats.alabasterStone);
+                box(w - 0.4, H, 0.2, 0, H / 2, d / 2 - 0.1, this.mats.glass);   // оглядове скло
+                this.addFill(group, new THREE.BoxGeometry(w - 0.42, 1, d - 0.42), 0.12, H - 0.16);
+
+                const domeGeo = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+                domeGeo.scale((w - 0.45) * 0.5, 0.78, (d - 0.45) * 0.5);
+                const film = new THREE.MeshStandardMaterial({ color: 0x1E2421, transparent: true, opacity: 0.55, depthWrite: false });
+                const membraneDome = new THREE.Mesh(domeGeo, film);
+                membraneDome.position.y = H;
+                group.add(membraneDome);
+                const snowGeo = new THREE.SphereGeometry(1.015, 28, 8, 0, Math.PI * 2, 0, Math.PI * 0.2);
+                snowGeo.scale((w - 0.45) * 0.5, 0.78, (d - 0.45) * 0.5);
+                const snow = new THREE.Mesh(snowGeo, this.mats.snow);
+                snow.position.y = H;
+                this.addSnow(group, snow);
+
+                const ridgePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, d - 2, 12), this.mats.bioGreen);
+                ridgePipe.rotation.x = Math.PI / 2;
+                ridgePipe.position.y = H + 0.82;
+                group.add(ridgePipe);
+            }
+
+            buildPlugFlowReactor(group) {
+                const chW = 2.4;
+                const chL = 6.2;
+                const wallH = 1.05;
+
+                const trough = new THREE.Mesh(
+                    new THREE.BoxGeometry(chW, wallH, chL),
+                    this.mats.glass
+                );
+                trough.position.y = wallH / 2;
+                this.addArchitecturalEdges(trough, 15, this.edgeMatDark);
+                group.add(trough);
+
+                const floor = new THREE.Mesh(new THREE.BoxGeometry(chW + 0.06, 0.14, chL + 0.06), this.mats.alabasterStone);
+                floor.position.y = 0.07;
+                this.addArchitecturalEdges(floor, 15, this.edgeMatDark);
+                group.add(floor);
+                this.addFill(group, new THREE.BoxGeometry(chW - 0.16, 1, chL - 0.16), 0.14, wallH - 0.18);
+
+                const archGeo = new THREE.CylinderGeometry(
+                    (chW - 0.16) / 2,
+                    (chW - 0.16) / 2,
+                    chL - 0.24,
+                    24,
+                    1,
+                    false,
+                    0,
+                    Math.PI
+                );
+                archGeo.rotateZ(Math.PI / 2);
+                archGeo.rotateY(Math.PI / 2);
+                const archDome = new THREE.Mesh(archGeo, this.mats.glass);
+                archDome.position.y = wallH;
+                group.add(archDome);
+
+                const r = (chW - 0.16) / 2;
+                const snowGeo = new THREE.CylinderGeometry(r + 0.04, r + 0.04, chL - 0.2, 16, 1, true, Math.PI * 0.32, Math.PI * 0.36);
+                snowGeo.rotateZ(Math.PI / 2);
+                snowGeo.rotateY(Math.PI / 2);
+                const snow = new THREE.Mesh(snowGeo, this.mats.snow);
+                snow.position.y = wallH;
+                this.addSnow(group, snow);
+
+                for (let z = -chL / 2 + 0.55; z <= chL / 2 - 0.4; z += 1.02) {
+                    const rib = new THREE.Mesh(
+                        new THREE.TorusGeometry((chW - 0.12) / 2, 0.032, 8, 24, Math.PI),
+                        this.mats.graphite
+                    );
+                    rib.position.set(0, wallH, z);
+                    group.add(rib);
+                }
+
+                const inletHopper = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 1.45, 0.95),
+                    this.mats.whiteMatte
+                );
+                inletHopper.position.set(-0.65, 0.725, -chL / 2 + 0.2);
+                inletHopper.castShadow = true;
+                this.addArchitecturalEdges(inletHopper, 15, this.edgeMatDark);
+                group.add(inletHopper);
+
+                const outletWeir = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 0.95, 0.85),
+                    this.mats.graphite
+                );
+                outletWeir.position.set(0.65, 0.475, chL / 2 - 0.15);
+                outletWeir.castShadow = true;
+                this.addArchitecturalEdges(outletWeir, 15, this.edgeMatDark);
+                group.add(outletWeir);
+            }
+
+            buildCompleteMixReactor(group) {
+                const radius = 1.62;
+                const height = 3.25;
+
+                const cylinder = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius, radius, height, 32, 1, true),
+                    this.mats.glass
+                );
+                cylinder.position.y = height / 2;
+                this.addArchitecturalEdges(cylinder, 28, this.edgeMatSubtle);
+                group.add(cylinder);
+
+                [0.1, 1.65, height - 0.06].forEach(y => {
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.02, 0.055, 8, 48), this.mats.graphite);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.y = y;
+                    group.add(ring);
+                });
+                this.addFill(group, new THREE.CylinderGeometry(radius * 0.95, radius * 0.95, 1, 32), 0.08, height - 0.2);
+
+                const dome = new THREE.Mesh(
+                    new THREE.SphereGeometry(radius * 0.99, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                    this.mats.glass
+                );
+                dome.position.y = height;
+                group.add(dome);
+                const snow = new THREE.Mesh(
+                    new THREE.SphereGeometry(radius * 1.01, 32, 8, 0, Math.PI * 2, 0, Math.PI * 0.24), this.mats.snow);
+                snow.position.y = height;
+                this.addSnow(group, snow);
+
+                this.agitatorGroup = new THREE.Group();
+                this.agitatorGroup.position.y = height - 0.1;
+                const shaft = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 1.6, 10),
+                    this.mats.graphite
+                );
+                shaft.geometry.dispose();
+                shaft.geometry = new THREE.CylinderGeometry(0.06, 0.06, 3.4, 10);
+                shaft.position.y = -0.35;
+                this.agitatorGroup.add(shaft);
+
+                const paddle = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.65, 0.14, 0.08),
+                    this.mats.bioGreen
+                );
+                paddle.position.y = -1.9;
+                this.agitatorGroup.add(paddle);
+                group.add(this.agitatorGroup);
+
+                const motor = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.32, 0.55, 16),
+                    this.mats.graphite
+                );
+                motor.position.y = height + radius + 0.18;
+                this.addArchitecturalEdges(motor, 20, this.edgeMatDark);
+                group.add(motor);
+            }
+
+            buildFixedFilmReactor(group) {
+                const radius = 1.35;
+                const height = 3.15;
+
+                const baseStand = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius + 0.1, radius + 0.14, 0.32, 24),
+                    this.mats.graphite
+                );
+                baseStand.position.y = 0.16;
+                this.addArchitecturalEdges(baseStand, 24, this.edgeMatDark);
+                group.add(baseStand);
+
+                const shell = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius, radius, height, 28),
+                    this.mats.glass
+                );
+                shell.position.y = 0.32 + height / 2;
+                group.add(shell);
+                const water = new THREE.MeshStandardMaterial({ color: 0x86B53A, transparent: true, opacity: 0.6, depthWrite: false });
+                this.addFill(group, new THREE.CylinderGeometry(radius * 0.96, radius * 0.96, 1, 28), 0.33, height - 0.04, water);
+
+                for (let layer = 0; layer < 3; layer++) {
+                    const y = 0.85 + layer * 0.92;
+                    const mediaBlock = new THREE.Mesh(
+                        new THREE.CylinderGeometry(radius * 0.7, radius * 0.7, 0.5, 16),
+                        this.mats.bioGreen
+                    );
+                    mediaBlock.position.y = y;
+                    this.addArchitecturalEdges(mediaBlock, 20, this.edgeMatGreen);
+                    group.add(mediaBlock);
+
+                    const gridRing = new THREE.Mesh(
+                        new THREE.TorusGeometry(radius + 0.02, 0.04, 8, 40),
+                        this.mats.graphite
+                    );
+                    gridRing.rotation.x = Math.PI / 2;
+                    gridRing.position.y = y - 0.38;
+                    group.add(gridRing);
+                }
+
+                const topLid = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius + 0.06, radius + 0.06, 0.22, 28),
+                    this.mats.whiteMatte
+                );
+                topLid.position.y = 0.32 + height + 0.11;
+                topLid.castShadow = true;
+                this.addArchitecturalEdges(topLid, 24, this.edgeMatDark);
+                group.add(topLid);
+                const snow = new THREE.Mesh(new THREE.CylinderGeometry(radius - 0.1, radius + 0.04, 0.16, 28), this.mats.snow);
+                snow.position.y = 0.32 + height + 0.3;
+                this.addSnow(group, snow);
+            }
+
+            buildDryFermentationReactor(group) {
+                const w = 3.2;
+                const h = 2.65;
+                const d = 4.6;
+
+                const sumpBase = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.24, 0.28, d + 0.24),
+                    this.mats.graphite
+                );
+                sumpBase.position.y = 0.14;
+                this.addArchitecturalEdges(sumpBase, 15, this.edgeMatDark);
+                group.add(sumpBase);
+
+                const containerBox = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.mats.glass);
+                containerBox.position.y = 0.28 + h / 2;
+                this.addArchitecturalEdges(containerBox, 15, this.edgeMatDark);
+                group.add(containerBox);
+
+                // купа твердих відходів: нерівна верхня поверхня
+                const heap = new THREE.BoxGeometry(w - 0.2, 1, d - 0.2, 10, 1, 14);
+                const hp = heap.attributes.position;
+                for (let i = 0; i < hp.count; i++) {
+                    if (hp.getY(i) > 0) hp.setY(i, 0.5 - 0.09 * (1 + Math.sin(hp.getX(i) * 5) * Math.cos(hp.getZ(i) * 4)));
+                }
+                heap.computeVertexNormals();
+                this.addFill(group, heap, 0.29, h - 0.14, this.mats.biomass);
+
+                for (let z = -d / 2 + 0.45; z <= d / 2 - 0.45; z += 0.92) {
+                    [-1, 1].forEach(side => {
+                        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.08), this.mats.alabasterStone);
+                        rib.position.set(side * (w / 2 + 0.02), 0.28 + h / 2, z);
+                        group.add(rib);
+                    });
+                }
+                [[w, 0.14, 0, h], [w, 0.14, 0, 0.07], [0.14, h, -w / 2 + 0.07, h / 2], [0.14, h, w / 2 - 0.07, h / 2]]
+                    .forEach(([sx, sy, x, y]) => {
+                        const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.12), this.mats.graphite);
+                        bar.position.set(x, 0.28 + y, d / 2 + 0.03);
+                        group.add(bar);
+                    });
+                const snow = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.14, d + 0.06), this.mats.snow);
+                snow.position.y = 0.28 + h + 0.07;
+                this.addSnow(group, snow);
+
+                const percolateHeader = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, d - 0.6, 12),
+                    this.mats.bioGreen
+                );
+                percolateHeader.rotation.x = Math.PI / 2;
+                percolateHeader.position.set(0, 0.28 + h + 0.18, 0);
+                group.add(percolateHeader);
+            }
+
+            buildPipelinesAndFlow(inletPoint, outletPoint, parent, index) {
+                const curves = [
+                    new THREE.CatmullRomCurve3([
+                        ...(index === 0
+                            ? [new THREE.Vector3(2.0, 2.05, -1.2), new THREE.Vector3(2.55, 2.05, -1.2)]
+                            : [new THREE.Vector3(2.4, 0.3, -1.2 + REACTOR_PITCH), new THREE.Vector3(2.4, 0.3, -0.2)]),
+                        new THREE.Vector3(2.75, Math.max(0.55, inletPoint.y), inletPoint.z),
+                        inletPoint.clone()
+                    ]),
+                    new THREE.CatmullRomCurve3([
+                        outletPoint.clone(),
+                        new THREE.Vector3(7.05, Math.max(0.45, outletPoint.y * 0.65), -0.6),
+                        new THREE.Vector3(7.4, 0.45, -0.35),
+                        new THREE.Vector3(7.65, 1.05, -0.3)
+                    ])
+                ];
+
+                curves.forEach((curve, idx) => {
+                    const radius = 0.09;
+                    const pipeMesh = new THREE.Mesh(
+                        new THREE.TubeGeometry(curve, 28, radius, 12, false),
+                        this.mats.steelGray
+                    );
+                    pipeMesh.castShadow = true;
+                    parent.add(pipeMesh);
+
+                    const pulseCount = 3;
+                    for (let p = 0; p < pulseCount; p++) {
+                        const pulse = new THREE.Mesh(
+                            new THREE.SphereGeometry(radius * 1.48, 12, 12),
+                            this.mats.bioGlow
+                        );
+                        parent.add(pulse);
+                        this.energyPulses.push({
+                            mesh: pulse,
+                            curve,
+                            offset: p / pulseCount,
+                            speed: idx === 0 ? 0.34 : 0.38
+                        });
+                    }
+                });
+            }
+
+            initControls() {
+                this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.target.copy(this.targetLookAt);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.06;
+                this.controls.maxPolarAngle = Math.PI * 0.95;
+                this.controls.minDistance = 5.5;
+                this.controls.maxDistance = 48;
+                this.controls.addEventListener('start', () => this.camGoal = null);
+                this.controls.update();
+            }
+
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.fitCamera(true);
+            }
+
+            // BioGrid UA: prefers-reduced-motion → статичний кадр (без плавання, снігу, бульбашок,
+            // імпульсів, лопатей і мішалок); камера й рівні оновлюються одразу, без анімації
+            watchReducedMotion() {
+                const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+                this.reducedMotion = query.matches;
+                query.addEventListener('change', e => { this.reducedMotion = e.matches; });
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+
+                const delta = Math.min(this.clock.getDelta(), 0.1);
+                const still = this.reducedMotion === true;                 // BioGrid UA
+                const elapsed = still ? 0 : this.clock.elapsedTime;        // BioGrid UA
+                const motion = still ? 0 : 1;                               // BioGrid UA
+                const ease = rate => (still ? 1 : Math.min(1, delta * rate)); // BioGrid UA
+
+                if (this.rotorGroup) {
+                    this.rotorGroup.rotation.z -= delta * motion * this.windSpeed * 1.45;
+                }
+
+                this.agitators.forEach(a => a.rotation.y += delta * motion * 2.4);
+
+                this.shownFill += (this.fill - this.shownFill) * ease(6);
+                this.fillNodes.forEach(m => {
+                    const goal = this.system?.reactors[m.userData.index]?.load ?? this.fill;
+                    m.userData.shown += (goal - m.userData.shown) * ease(6);
+                    m.scale.y = Math.max(0.001, m.userData.shown);
+                    m.visible = m.userData.shown > 0.005;
+                });
+
+                if (this.camGoal) {
+                    const k = ease(5);
+                    this.camera.position.lerp(this.camGoal.pos, k);
+                    this.controls.target.lerp(this.camGoal.target, k);
+                    if (this.camera.position.distanceTo(this.camGoal.pos) < 0.05) this.camGoal = null;
+                }
+                this.updateSnowfall(elapsed);
+                this.updateBubbles(elapsed);
+
+                const floatOffset = Math.sin(elapsed * 1.2) * 0.24;
+                this.platformGroup.position.y = floatOffset;
+                this.platformGroup.rotation.z = Math.sin(elapsed * 0.75) * 0.006;
+
+                if (this.contactShadowMesh) {
+                    const b = this.bounds(), s = 1 - floatOffset * 0.14;
+                    this.contactShadowMesh.scale.set(s * b.w / 18.4, s * b.d / 10.6, 1);
+                    this.contactShadowMesh.material.opacity = 0.85 - floatOffset * 0.25;
+                }
+
+                const glowIntensity = 0.92 + Math.sin(elapsed * 2.6) * 0.28;
+                this.mats.bioGlow.emissiveIntensity = glowIntensity;
+                const flowSpeedFactor = Math.max(0.25, this.windSpeed * 0.7);
+                this.energyPulses.forEach(p => {
+                    const t = (elapsed * p.speed * flowSpeedFactor + p.offset) % 1;
+                    const pt = p.curve.getPointAt(t);
+                    p.mesh.position.copy(pt);
+                });
+
+                this.controls.update();
+                this.floorGrid.visible = this.camera.position.y > -4.2;   // знизу сітка не заважає
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        window.onload = () => {
+            try {
+                const app = new StudioBiogasModel();
+                app.watchReducedMotion();   // BioGrid UA
+                app.applySeason();
+                app.update();
+                app.animate();
+                window.BiogasAPI = app.createAPI();
+                window.dispatchEvent(new CustomEvent('biogas:ready', { detail: window.BiogasAPI }));
+                app.listenParent();
+                app.post('ready', { version: window.BiogasAPI.version });
+            } catch (err) {
+                console.error('Ошибка инициализации 3D-макета:', err);
+            }
+        };
+    </script>
+</body>
+</html>
