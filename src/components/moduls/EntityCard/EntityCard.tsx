@@ -1,14 +1,14 @@
-import type { ReactNode } from 'react';
-import { GlassChip } from '@/components/ui/GlassChip';
+import type { CSSProperties, ReactNode } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import styles from './EntityCard.module.scss';
 
 type EntityCardProps = {
   title: string;
-  /** Мініілюстрація (SVG будиночка чи реактора) */
-  illustration: ReactNode;
-  chip: string;
-  /** Рядок показників під назвою */
+  /** Короткий опис під назвою: види тварин або «тип · режим · розмір» */
+  subtitle: string;
+  /** Колір сутності (господарства) — кружечок біля назви */
+  color?: string;
+  /** Рядок показників */
   meta?: ReactNode;
   /** Кільце K або смужка завантаження */
   indicator?: ReactNode;
@@ -19,11 +19,11 @@ type EntityCardProps = {
   openLabel: string;
 };
 
-/** Картка господарства / реактора (DESIGN.md 5.4). */
+/** Картка господарства / реактора (DESIGN.md 5.4): без ілюстрації, лише дані. */
 export const EntityCard = ({
   title,
-  illustration,
-  chip,
+  subtitle,
+  color,
   meta,
   indicator,
   actions,
@@ -32,31 +32,23 @@ export const EntityCard = ({
   openLabel,
 }: EntityCardProps) => (
   <article className={`${styles.card} ${active ? styles.active : ''}`}>
-    <div className={styles.media}>
-      <button
-        type="button"
-        className={styles.mediaButton}
-        onClick={onOpen}
-        tabIndex={-1}
-        aria-hidden
-      >
-        {illustration}
-      </button>
-      <span className={styles.chip}>
-        <GlassChip>{chip}</GlassChip>
-      </span>
-      <span className={styles.open}>
-        <IconButton icon="arrowUpRight" label={openLabel} onClick={onOpen} />
-      </span>
-    </div>
-    <div className={styles.info}>
+    <div className={styles.body}>
       <div className={styles.text}>
         <h3 className={styles.title} title={title}>
-          {title}
+          {color && (
+            <span className={styles.dot} style={{ '--dot': color } as CSSProperties} aria-hidden />
+          )}
+          <span className={styles.name}>{title}</span>
         </h3>
+        <p className={styles.subtitle} title={subtitle}>
+          {subtitle}
+        </p>
         {meta && <div className={styles.meta}>{meta}</div>}
       </div>
       {indicator && <div className={styles.indicator}>{indicator}</div>}
+      <span className={styles.open}>
+        <IconButton icon="arrowUpRight" label={openLabel} onClick={onOpen} />
+      </span>
     </div>
     {actions && <div className={styles.actions}>{actions}</div>}
   </article>

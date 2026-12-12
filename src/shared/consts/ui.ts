@@ -14,16 +14,5 @@ export const NAME_MAX_LENGTH = 60;
 /** Межі статусу K у таблиці (docs/REQUIREMENTS.md, розділ 6): ✅ ≥ 100 %, ⚠️ 50–99 %, ❌ < 50 % */
 export const K_STATUS_THRESHOLDS = { ok: 100, warn: 50 } as const;
 
-/** Скільки іконок тварин показувати на мініілюстрації картки */
-export const CARD_ANIMAL_ICONS_MAX = 4;
-
 /** Запас шкали енергії над найбільшою позначкою */
 export const ENERGY_SCALE_HEADROOM = 1.1;
-
-/** Відносна ширина ємності реактора на мініілюстрації за розміром */
-export const REACTOR_ILLUSTRATION_SCALE = {
-  extraSmall: 0.4,
-  small: 0.55,
-  medium: 0.75,
-  large: 1,
-} as const;

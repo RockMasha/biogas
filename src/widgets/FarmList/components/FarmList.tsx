@@ -2,7 +2,6 @@ import { EntityCard } from '@/components/moduls/EntityCard';
 import { Gauge } from '@/components/moduls/Gauge';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { CARD_ANIMAL_ICONS_MAX } from '@/shared/consts/ui';
 import { formatInteger } from '@/shared/helpers/format';
 import {
   catalogOpened,
@@ -17,7 +16,6 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { FarmIllustration } from './FarmIllustration';
 import styles from './FarmList.module.scss';
 
 /** Ліва зона: картки господарств (docs/REQUIREMENTS.md, 1.1). */
@@ -60,13 +58,10 @@ export const FarmList = () => {
             active={editingId === farm.id}
             onOpen={() => dispatch(farmEditorOpened(farm.id))}
             openLabel={`Відкрити редактор: ${farm.name}`}
-            illustration={
-              <FarmIllustration
-                color={farm.color}
-                kinds={farmKinds.slice(0, CARD_ANIMAL_ICONS_MAX)}
-              />
+            color={farm.color}
+            subtitle={
+              farmKinds.length > 0 ? farmKinds.map((k) => k.name).join(' · ') : 'без тварин'
             }
-            chip={farmKinds.length > 0 ? farmKinds.map((k) => k.name).join(' · ') : 'без тварин'}
             meta={
               farmKinds.length > 0 ? (
                 farmKinds.map((kind) => (

@@ -19,7 +19,6 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { ReactorIllustration } from './ReactorIllustration';
 import styles from './ReactorList.module.scss';
 
 /** Ліва зона: картки реакторів (docs/REQUIREMENTS.md, 1.1). */
@@ -52,14 +51,7 @@ export const ReactorList = () => {
           active={editingId === reactor.id}
           onOpen={() => dispatch(reactorEditorOpened(reactor.id))}
           openLabel={`Відкрити редактор: ${reactor.name}`}
-          illustration={
-            <ReactorIllustration
-              sizeId={reactor.sizeId}
-              loadShare={reactor.loadShare}
-              heated={reactor.heated}
-            />
-          }
-          chip={`${reactorTypeLabels[reactor.typeId]} · ${operatingModeShortLabels[reactor.modeId]} ${formatNumber(reactor.innerTempC)} °C · ${reactorSizeLabels[reactor.sizeId]}`}
+          subtitle={`${reactorTypeLabels[reactor.typeId]} · ${operatingModeShortLabels[reactor.modeId]} ${formatNumber(reactor.innerTempC)} °C · ${reactorSizeLabels[reactor.sizeId]}`}
           meta={
             <span className={styles.meta}>
               <span>завантаження {formatShare(reactor.loadShare)}</span>
