@@ -80,7 +80,7 @@ export const reactorModeCompatibility: Record<
   Record<OperatingModeId, ModeCompatibility>
 > = {
   coveredLagoon: { psychrophilic: 'ok', mesophilic: 'warn', thermophilic: 'blocked' },
-  plugFlow: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'warn' },
+  plugFlow: { psychrophilic: 'ok', mesophilic: 'ok', thermophilic: 'warn' },
   cstr: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'ok' },
   fixedFilm: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'warn' },
   dryFermentation: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'ok' },
