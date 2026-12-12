@@ -105,12 +105,6 @@ const shape: Record<string, z.ZodType> = {
   VITE_U_FLOOR: positive(),
   VITE_COVER_ANGLE_DEG: positive(),
   VITE_BURIED_DEPTH_M: positive(),
-
-  VITE_SLIDER_MAX_CATTLE: positive(),
-  VITE_SLIDER_MAX_PIGS: positive(),
-  VITE_SLIDER_MAX_POULTRY: positive(),
-  VITE_SLIDER_MAX_SHEEP_GOATS: positive(),
-  VITE_SLIDER_MAX_CUSTOM: positive(),
 };
 
 for (const key of Object.values(animalKeys)) {
@@ -333,13 +327,6 @@ const buildConstants = (v: ParsedEnv): ModelConstants => {
     reactorTypes,
     operatingModes,
     reactorSizes,
-    sliderMax: {
-      cattle: readNumber(v, 'VITE_SLIDER_MAX_CATTLE'),
-      pigs: readNumber(v, 'VITE_SLIDER_MAX_PIGS'),
-      poultry: readNumber(v, 'VITE_SLIDER_MAX_POULTRY'),
-      sheepGoats: readNumber(v, 'VITE_SLIDER_MAX_SHEEP_GOATS'),
-      custom: readNumber(v, 'VITE_SLIDER_MAX_CUSTOM'),
-    },
   };
 };
 

@@ -12,7 +12,7 @@ import type { SystemView } from '@/types';
 import { EditorPanel } from '@/widgets/EditorPanel';
 import { FarmList } from '@/widgets/FarmList';
 import { FormulaPanel } from '@/widgets/FormulaPanel';
-import { HousesView } from '@/widgets/HousesView';
+import { SceneView } from '@/widgets/SceneView';
 import { ReactorList } from '@/widgets/ReactorList';
 import { SystemSummary } from '@/widgets/SystemSummary';
 import { TableView } from '@/widgets/TableView';
@@ -55,7 +55,7 @@ export const SystemPage = () => {
       center={
         <div className={styles.center}>
           <div key={view} className={styles.view}>
-            {view === 'houses' && <HousesView />}
+            {view === 'houses' && <SceneView />}
             {view === 'table' && <TableView />}
             {view === 'charts' && (
               <Suspense fallback={<p className={styles.loading}>Завантаження графіків…</p>}>

@@ -27,8 +27,3 @@ export const REACTOR_ILLUSTRATION_SCALE = {
   medium: 0.75,
   large: 1,
 } as const;
-
-/** «Доміки»: найбільше іконок одного виду біля будиночка (кількість ∝ N) */
-export const HOUSE_ICONS_MAX = 12;
-/** «Доміки»: найбільше бульбашок у реакторі (∝ біогазу) */
-export const REACTOR_BUBBLES_MAX = 8;

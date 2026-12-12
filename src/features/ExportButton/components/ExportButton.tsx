@@ -4,7 +4,12 @@ import { periodLabels, seasonLabels } from '@/shared/consts/dictionaries';
 import { toCsv, toHtmlTable, toTsv } from '@/shared/helpers/csv';
 import { copyRich, downloadBlob, toFileSlug } from '@/shared/helpers/download';
 import { selectPeriod, selectScenarioName, selectSeason, useAppSelector } from '@/store';
-import { EXPORT_IGNORE_ATTR, exportNodeImage, type ImageFormat } from '../helpers/exportImage';
+import {
+  EXPORT_IGNORE_ATTR,
+  exportDataUrlImage,
+  exportNodeImage,
+  type ImageFormat,
+} from '../helpers/exportImage';
 import styles from './ExportButton.module.scss';
 
 type ExportButtonProps = {
@@ -12,6 +17,8 @@ type ExportButtonProps = {
   title: string;
   /** Вузол для PNG/SVG */
   getImageNode?: () => HTMLElement | null;
+  /** Готовий PNG (data URL) — для вмісту, який не знімається з DOM (3D-сцена в iframe) */
+  getPngDataUrl?: () => Promise<string | null>;
   /** Рядки таблиці для CSV і «Копіювати» (перший — заголовок) */
   tableRows?: readonly (readonly string[])[];
 };
@@ -19,7 +26,12 @@ type ExportButtonProps = {
 const STATUS_TIMEOUT_MS = 2500;
 
 /** Кнопка експорту в правому верхньому куті подання чи графіка (REQUIREMENTS 6.1). */
-export const ExportButton = ({ title, getImageNode, tableRows }: ExportButtonProps) => {
+export const ExportButton = ({
+  title,
+  getImageNode,
+  getPngDataUrl,
+  tableRows,
+}: ExportButtonProps) => {
   const scenarioName = useAppSelector(selectScenarioName);
   const period = useAppSelector(selectPeriod);
   const season = useAppSelector(selectSeason);
@@ -88,6 +100,13 @@ export const ExportButton = ({ title, getImageNode, tableRows }: ExportButtonPro
       return node ? exportNodeImage(node, format, caption, styles.caption ?? '', fileName) : false;
     }, `${format.toUpperCase()} збережено`);
 
+  const exportPngDataUrl = () =>
+    run(async () => {
+      const dataUrl = await getPngDataUrl?.();
+      const { caption, fileName } = buildMeta();
+      return dataUrl ? exportDataUrlImage(dataUrl, caption, fileName) : false;
+    }, 'PNG збережено');
+
   const exportCsv = () =>
     run(() => {
       if (!tableRows) return false;
@@ -139,6 +158,16 @@ export const ExportButton = ({ title, getImageNode, tableRows }: ExportButtonPro
                 SVG
               </button>
             </>
+          )}
+          {getPngDataUrl && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={exportPngDataUrl}
+            >
+              PNG
+            </button>
           )}
           {tableRows && (
             <>

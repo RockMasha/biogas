@@ -27,8 +27,6 @@ export type UiState = {
   /** Вид тварин, кількість якого змінили останнім (підсвітка доданка у формулі) */
   lastChangedKindId: AnimalKindId | null;
   view: SystemView;
-  /** Пауза анімацій ілюстрації (кнопка в повноекранному режимі) */
-  animationsPaused: boolean;
   toasts: Toast[];
 };
 
@@ -39,7 +37,6 @@ const initialState: UiState = {
   catalogOpen: false,
   lastChangedKindId: null,
   view: 'table',
-  animationsPaused: false,
   toasts: [],
 };
 
@@ -76,9 +73,6 @@ export const uiSlice = createSlice({
     editorClosed: closeEditors,
     viewSet: (state, action: PayloadAction<SystemView>) => {
       state.view = action.payload;
-    },
-    animationsPausedSet: (state, action: PayloadAction<boolean>) => {
-      state.animationsPaused = action.payload;
     },
     toastShown: {
       reducer: (state, action: PayloadAction<Toast>) => {
@@ -140,7 +134,6 @@ export const {
   catalogOpened,
   editorClosed,
   viewSet,
-  animationsPausedSet,
   toastShown,
   toastDismissed,
 } = uiSlice.actions;

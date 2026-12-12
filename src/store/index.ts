@@ -11,7 +11,6 @@ export * from './slice/animalCatalog/selectors';
 export * from './slice/simulation/simulationSlice';
 export * from './slice/simulation/selectors';
 export * from './slice/simulation/chartSelectors';
-export * from './slice/simulation/housesSelectors';
 export * from './slice/simulation/exportSelectors';
 export * from './slice/ui/uiSlice';
 export * from './slice/ui/selectors';

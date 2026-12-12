@@ -39,8 +39,6 @@ export type HeatConstants = {
   buriedDepthM: number;
 };
 
-export type SliderLimits = Record<ArticleAnimalId | 'custom', number>;
-
 export type ModelConstants = {
   energy: EnergyConstants;
   period: PeriodConstants;
@@ -51,5 +49,4 @@ export type ModelConstants = {
   reactorTypes: Record<ReactorTypeId, ReactorType>;
   operatingModes: Record<OperatingModeId, OperatingMode>;
   reactorSizes: Record<ReactorSizeId, ReactorSize>;
-  sliderMax: SliderLimits;
 };

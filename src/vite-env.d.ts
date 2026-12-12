@@ -96,11 +96,6 @@ interface ImportMetaEnv {
   readonly VITE_REACTOR_FIXED_FILM_OLR_MIN?: string;
   readonly VITE_REACTOR_FIXED_FILM_OLR_MAX?: string;
   readonly VITE_REACTOR_DRY_FERMENTATION_DM_MIN?: string;
-  readonly VITE_SLIDER_MAX_CATTLE?: string;
-  readonly VITE_SLIDER_MAX_PIGS?: string;
-  readonly VITE_SLIDER_MAX_POULTRY?: string;
-  readonly VITE_SLIDER_MAX_SHEEP_GOATS?: string;
-  readonly VITE_SLIDER_MAX_CUSTOM?: string;
 }
 
 interface ImportMeta {
