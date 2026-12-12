@@ -636,35 +636,65 @@ BioGrid UA — 3D-сцена («Доміки»). Инструкция по по�
             }
 
             // плоский малюнок на нижній стороні платформи (видно, якщо дивитися знизу)
+            // BioGrid UA: замість ялинки й напису «BioGrid UA» — логотип ./morshynska-logo.png
+            // (відносний шлях: працює з будь-яким base сайту й офлайн). Білий фон картинки робимо
+            // прозорим і обрізаємо поля; оброблене зображення кешуємо між перебудовами сцени.
             buildSign(parent) {
-                const b = this.bounds();
-                const c = document.createElement('canvas');
-                c.width = 1024;
-                c.height = 420;
-                const g = c.getContext('2d');
-                g.fillStyle = '#6B4A32';
-                g.fillRect(148, 320, 40, 60);
-                g.fillStyle = '#1F8A2C';
-                [[40, 170, 80], [110, 250, 105], [180, 330, 130]].forEach(([top, bottom, half]) => {
-                    g.beginPath();
-                    g.moveTo(168, top);
-                    g.lineTo(168 + half, bottom);
-                    g.lineTo(168 - half, bottom);
-                    g.fill();
-                });
-                g.font = '800 130px -apple-system, "Segoe UI", Roboto, sans-serif';
-                g.fillStyle = '#D4142A';
-                g.textBaseline = 'middle';
-                g.fillText('BioGrid UA', 340, 230, 660);
-                const map = new THREE.CanvasTexture(c);
-                map.colorSpace = THREE.SRGBColorSpace;
-                map.anisotropy = 8;
-                const width = Math.min(b.w * 0.75, b.d * 0.7 * c.width / c.height);
-                const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, width * c.height / c.width),
-                    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, fog: false }));
-                sign.rotation.x = Math.PI / 2;
-                sign.position.set(b.cx, -2.04, b.cz);
-                parent.add(sign);
+                const place = logo => {
+                    const b = this.bounds();
+                    const map = new THREE.CanvasTexture(logo);
+                    map.colorSpace = THREE.SRGBColorSpace;
+                    map.anisotropy = 8;
+                    const width = Math.min(b.w * 0.75, b.d * 0.7 * logo.width / logo.height);
+                    const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, width * logo.height / logo.width),
+                        new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, fog: false }));
+                    sign.rotation.x = Math.PI / 2;
+                    sign.position.set(b.cx, -2.04, b.cz);
+                    parent.add(sign);
+                };
+                if (this.logoCanvas) return place(this.logoCanvas);
+                const token = this.signToken = (this.signToken ?? 0) + 1;
+                const img = new Image();
+                img.onload = () => {
+                    this.logoCanvas = this.prepareLogo(img);
+                    if (token === this.signToken) place(this.logoCanvas);   // лише для останньої перебудови
+                };
+                img.onerror = () => console.error('BioGrid UA: не вдалося завантажити логотип');
+                img.src = './morshynska-logo.png';
+            }
+
+            // BioGrid UA: білий фон → прозорий (колір літер — найтемніший піксель), обрізка полів
+            prepareLogo(img) {
+                const src = document.createElement('canvas');
+                src.width = img.naturalWidth;
+                src.height = img.naturalHeight;
+                const sg = src.getContext('2d', { willReadFrequently: true });
+                sg.drawImage(img, 0, 0);
+                const data = sg.getImageData(0, 0, src.width, src.height);
+                const px = data.data;
+                let ink = [0, 0, 0], inkLight = 255;
+                for (let i = 0; i < px.length; i += 4) {
+                    const light = Math.min(px[i], px[i + 1], px[i + 2]);
+                    if (light < inkLight) { inkLight = light; ink = [px[i], px[i + 1], px[i + 2]]; }
+                }
+                let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+                for (let i = 0; i < px.length; i += 4) {
+                    const light = Math.min(px[i], px[i + 1], px[i + 2]);
+                    const a = Math.round(Math.max(0, Math.min(1, (255 - light) / (255 - inkLight))) * px[i + 3]);
+                    px[i] = ink[0]; px[i + 1] = ink[1]; px[i + 2] = ink[2]; px[i + 3] = a;
+                    if (a > 8) {
+                        const x = (i / 4) % src.width, y = Math.floor(i / 4 / src.width);
+                        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+                }
+                sg.putImageData(data, 0, 0);
+                if (x1 < 0) return src;
+                const pad = Math.round((y1 - y0) * 0.25);
+                const out = document.createElement('canvas');
+                out.width = x1 - x0 + 1 + pad * 2;
+                out.height = y1 - y0 + 1 + pad * 2;
+                out.getContext('2d').drawImage(src, x0 - pad, y0 - pad, out.width, out.height, 0, 0, out.width, out.height);
+                return out;
             }
 
             buildPerimeterRailing(parent) {
