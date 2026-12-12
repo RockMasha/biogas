@@ -33,3 +33,11 @@ export const shortTick = (value: unknown): string => {
   const text = String(value);
   return text.length > TICK_MAX_CHARS ? `${text.slice(0, TICK_MAX_CHARS - 1)}…` : text;
 };
+
+/** Риска межі (Eₘₐₓ, M_max): піврозмах ширше за стовпчик, товщина, пунктир, відступ підпису */
+export const CEILING_MARK = {
+  halfWidth: BAR_MAX_SIZE * 1.5,
+  strokeWidth: 2,
+  dash: '6 3',
+  labelGap: 6,
+} as const;

@@ -112,7 +112,12 @@ export const ChartsView = () => {
           title="Завантаження реакторів"
           legend={[
             { id: 'inflow', label: 'Надходить гною M_r', color: CHART_COLORS.manure },
-            { id: 'capacity', label: 'Пропускна здатність M_max', color: CHART_COLORS.max },
+            {
+              id: 'capacity',
+              label: 'Пропускна здатність M_max',
+              color: CHART_COLORS.max,
+              shape: 'ceiling',
+            },
           ]}
           note={data.reactors.length === 0 ? 'Немає реакторів.' : undefined}
         >

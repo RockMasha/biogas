@@ -4,7 +4,9 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   LabelList,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -20,6 +22,7 @@ import {
   BAR_MAX_SIZE,
   BAR_RADIUS_RIGHT,
   BAR_RADIUS_UP,
+  CEILING_MARK,
   CHART_HEIGHT,
   CHART_HEIGHT_SMALL,
   CURSOR_FILL,
@@ -27,6 +30,7 @@ import {
   shortTick,
   Y_AXIS_WIDTH,
 } from '../consts/chartProps';
+import { CeilingMark } from './CeilingMark';
 import { ChartTooltip } from './ChartTooltip';
 
 type ChartProps = {
@@ -36,12 +40,44 @@ type ChartProps = {
 
 const energyTick = (value: number) => formatEnergy(value);
 
-/** E vs E_max vs E_потр для системи — одна серія з трьома категоріями. */
+type BarValueLabelProps = {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  value?: unknown;
+};
+
+/** Значення праворуч від верху стовпчика, трохи нижче — не перетинається з рискою Eₘₐₓ над ним. */
+const BarValueLabel = ({ x, y, width, value }: BarValueLabelProps) => {
+  if (typeof value !== 'number') return null;
+  return (
+    <text
+      x={Number(x) + Number(width) + CEILING_MARK.labelGap}
+      y={Number(y) + CEILING_MARK.labelGap}
+      dominantBaseline="hanging"
+      fill="var(--color-text)"
+      fontSize={12}
+    >
+      {formatEnergy(value)}
+    </text>
+  );
+};
+
+/** Невидима лінія серії-межі: видно лише риски CeilingMark (колір — для підказки) */
+const CEILING_LINE = {
+  stroke: CHART_COLORS.max,
+  strokeOpacity: 0,
+  activeDot: false,
+  legendType: 'none',
+  connectNulls: false,
+} as const;
+
+/** E вироблено і E_потр — стовпчики; Eₘₐₓ — пунктирна межа над стовпчиком E. */
 export const SystemEnergyChart = memo(({ data, animate }: ChartProps) => {
-  const rows = data.system.map((d) => ({ ...d, value: d.value ?? 0, hasValue: d.value !== null }));
+  const rows = data.system.map((d) => ({ ...d, value: d.value ?? 0 }));
   return (
     <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-      <BarChart data={rows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+      <ComposedChart data={rows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid {...GRID_PROPS} />
         <XAxis
           dataKey="name"
@@ -61,7 +97,7 @@ export const SystemEnergyChart = memo(({ data, animate }: ChartProps) => {
         <Tooltip
           cursor={CURSOR_FILL}
           content={(props) => (
-            <ChartTooltip {...props} format={(v) => formatEnergy(v, data.period)} />
+            <ChartTooltip {...props} skipEmpty format={(v) => formatEnergy(v, data.period)} />
           )}
         />
         <Bar
@@ -74,15 +110,22 @@ export const SystemEnergyChart = memo(({ data, animate }: ChartProps) => {
           {rows.map((row) => (
             <Cell key={row.id} fill={row.color} />
           ))}
-          <LabelList
-            dataKey="value"
-            position="top"
-            fill="var(--color-text)"
-            fontSize={12}
-            formatter={(value: unknown) => (typeof value === 'number' ? formatEnergy(value) : '')}
-          />
+          <LabelList dataKey="value" content={BarValueLabel} />
         </Bar>
-      </BarChart>
+        <Line
+          {...CEILING_LINE}
+          dataKey="ceiling"
+          name="Eₘₐₓ стеля"
+          isAnimationActive={false}
+          dot={(props) => (
+            <CeilingMark
+              key={`ceiling-${String(props.index)}`}
+              {...props}
+              label={(v) => `Eₘₐₓ ${formatEnergy(v)}`}
+            />
+          )}
+        />
+      </ComposedChart>
     </ResponsiveContainer>
   );
 });
@@ -196,52 +239,48 @@ export const HeatSplitChart = memo(({ data, animate }: ChartProps) => {
 });
 HeatSplitChart.displayName = 'HeatSplitChart';
 
-/** Завантаження реакторів: M_r vs M_max,r. */
-export const ReactorLoadChart = memo(({ data, animate }: ChartProps) => {
-  const rows = data.reactors.map((r) => ({ ...r, capacity: r.capacity ?? 0 }));
-  return (
-    <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-      <BarChart data={rows} barGap={BAR_GAP} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid {...GRID_PROPS} />
-        <XAxis
-          dataKey="name"
-          tick={AXIS_TICK}
-          axisLine={AXIS_LINE}
-          tickLine={false}
-          interval={0}
-          tickFormatter={shortTick}
-        />
-        <YAxis
-          tick={AXIS_TICK}
-          axisLine={false}
-          tickLine={false}
-          width={Y_AXIS_WIDTH}
-          tickFormatter={(v: number) => formatMass(v)}
-        />
-        <Tooltip
-          cursor={CURSOR_FILL}
-          content={(props) => (
-            <ChartTooltip {...props} format={(v) => formatMass(v, data.period)} />
-          )}
-        />
-        <Bar
-          dataKey="inflow"
-          name="Надходить гною M_r"
-          fill={CHART_COLORS.manure}
-          maxBarSize={BAR_MAX_SIZE}
-          radius={BAR_RADIUS_UP}
-          isAnimationActive={animate}
-        />
-        <Bar
-          dataKey="capacity"
-          name="Пропускна здатність M_max"
-          fill={CHART_COLORS.max}
-          maxBarSize={BAR_MAX_SIZE}
-          radius={BAR_RADIUS_UP}
-          isAnimationActive={animate}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-});
+/** Завантаження реакторів: M_r — стовпчик, M_max,r — пунктирна межа над ним. */
+export const ReactorLoadChart = memo(({ data, animate }: ChartProps) => (
+  <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+    <ComposedChart data={data.reactors} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <CartesianGrid {...GRID_PROPS} />
+      <XAxis
+        dataKey="name"
+        tick={AXIS_TICK}
+        axisLine={AXIS_LINE}
+        tickLine={false}
+        interval={0}
+        tickFormatter={shortTick}
+      />
+      <YAxis
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        width={Y_AXIS_WIDTH}
+        tickFormatter={(v: number) => formatMass(v)}
+      />
+      <Tooltip
+        cursor={CURSOR_FILL}
+        content={(props) => (
+          <ChartTooltip {...props} skipEmpty format={(v) => formatMass(v, data.period)} />
+        )}
+      />
+      <Bar
+        dataKey="inflow"
+        name="Надходить гною M_r"
+        fill={CHART_COLORS.manure}
+        maxBarSize={BAR_MAX_SIZE}
+        radius={BAR_RADIUS_UP}
+        isAnimationActive={animate}
+      />
+      <Line
+        {...CEILING_LINE}
+        dataKey="capacity"
+        name="Пропускна здатність M_max"
+        isAnimationActive={false}
+        dot={(props) => <CeilingMark key={`ceiling-${String(props.index)}`} {...props} />}
+      />
+    </ComposedChart>
+  </ResponsiveContainer>
+));
 ReactorLoadChart.displayName = 'ReactorLoadChart';

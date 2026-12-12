@@ -26,16 +26,24 @@ export const selectChartData = createSelector(
       // Без тварин попередження про обігрів — шум (достатньо «немає тварин»)
       heatingExceedsProduction:
         result.warnings.heatingExceedsProduction && !result.warnings.noAnimals,
+      // Eₘₐₓ — не окремий стовпчик, а межа-риска над стовпчиком «E вироблено»
       system: [
         {
           id: 'produced',
           name: 'E вироблено',
           value: t.producedKWh,
+          ceiling: t.maxKWh,
           color: CHART_COLORS.electric,
         },
-        { id: 'max', name: 'Eₘₐₓ стеля', value: t.maxKWh, color: CHART_COLORS.max },
-        { id: 'demand', name: 'E потр', value: t.demandKWh, color: CHART_COLORS.demand },
+        {
+          id: 'demand',
+          name: 'E потр',
+          value: t.demandKWh,
+          ceiling: null,
+          color: CHART_COLORS.demand,
+        },
       ],
+      maxKWh: t.maxKWh,
       farms: result.farms.map((f) => ({
         id: f.id,
         name: f.name,

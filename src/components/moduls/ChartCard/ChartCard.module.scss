@@ -88,3 +88,9 @@
   @include m.text-small;
   color: var(--color-text-muted);
 }
+
+.ceiling {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--swatch);
+}

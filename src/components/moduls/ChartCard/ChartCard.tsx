@@ -7,8 +7,8 @@ export type LegendItem = {
   color: string;
   /** Значення поруч із назвою (необовʼязково) */
   value?: string;
-  /** dashed — позначка-риска (стеля, потреба), а не заливка */
-  shape?: 'fill' | 'line' | 'dashed';
+  /** line/dashed — вертикальна риска, ceiling — горизонтальна пунктирна межа (стеля) */
+  shape?: 'fill' | 'line' | 'dashed' | 'ceiling';
 };
 
 type ChartCardProps = {
