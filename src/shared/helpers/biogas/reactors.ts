@@ -1,5 +1,14 @@
+import { primaryOperatingMode, reactorModeCompatibility } from '@/shared/consts/dictionaries';
 import { DEG_PER_HALF_TURN } from '@/shared/consts/units';
-import type { HeatConstants, Reactor, ReactorSize, ReactorType } from '@/types';
+import type {
+  HeatConstants,
+  HrtRange,
+  OperatingMode,
+  OperatingModeId,
+  ReactorSize,
+  ReactorType,
+  ReactorTypeId,
+} from '@/types';
 
 // Реактори: геометрія, пропускна здатність, розподіл гною (docs/DOMAIN.md, 1.2, R1–R11).
 
@@ -41,13 +50,36 @@ export const reactorCapacityTPerYear = (
   daysInYear: number,
 ): number | null => (hrtDays > 0 ? (volumeM3 / hrtDays) * densityTPerM3 * daysInYear : null);
 
-/** Утримує HRT у межах типу реактора. */
-export const clampHrtDays = (hrtDays: number, type: ReactorType): number =>
-  Math.min(type.hrtMaxDays, Math.max(type.hrtMinDays, hrtDays));
+/** Діапазон HRT: з режиму, або виняток для пари тип + режим. */
+export const hrtRangeFor = (type: ReactorType, mode: OperatingMode): HrtRange =>
+  type.hrtOverrides[mode.id] ?? mode.hrt;
 
-/** Чи реактор реально обігрівається: за таблицею типу або перемикачем (CSTR). */
-export const isReactorHeated = (reactor: Reactor, type: ReactorType): boolean =>
-  type.heatingToggleable ? reactor.heated : type.heated;
+/** Утримує HRT у межах діапазону. */
+export const clampHrtDays = (hrtDays: number, range: HrtRange): number =>
+  Math.min(range.maxDays, Math.max(range.minDays, hrtDays));
+
+/** Чи можна вибрати режим для типу (✅ або ⚠️). */
+export const isModeAllowed = (typeId: ReactorTypeId, modeId: OperatingModeId): boolean =>
+  reactorModeCompatibility[typeId][modeId] !== 'blocked';
+
+/** Режим, сумісний з типом: заблокований замінюємо основним режимом типу. */
+export const resolveModeId = (typeId: ReactorTypeId, modeId: OperatingModeId): OperatingModeId =>
+  isModeAllowed(typeId, modeId) ? modeId : primaryOperatingMode[typeId];
+
+/**
+ * R14 (довідково): продуктивність реактора за метаном, м³ CH₄/(м³·добу) =
+ * M_оброб,r · (V_CH4 / M) · k_r / (V_r · DAYS_IN_YEAR). Без гною чи обʼєму → null.
+ */
+export const methaneProductivity = (
+  processedTPerYear: number,
+  mixMethaneM3PerT: number | null,
+  yieldFactor: number,
+  volumeM3: number,
+  daysInYear: number,
+): number | null =>
+  mixMethaneM3PerT === null || volumeM3 <= 0
+    ? null
+    : (processedTPerYear * mixMethaneM3PerT * yieldFactor) / (volumeM3 * daysInYear);
 
 export type ReactorLoadInput = {
   volumeM3: number;

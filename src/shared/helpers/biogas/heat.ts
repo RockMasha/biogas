@@ -2,7 +2,8 @@ import { W_PER_KW } from '@/shared/consts/units';
 import type { HeatConstants } from '@/types';
 import type { ReactorGeometry } from './reactors';
 
-// Тепловтрати реактора взимку, [T] (docs/DOMAIN.md, 1.3, H1–H3).
+// Тепловтрати реактора, [T] (docs/DOMAIN.md, 1.3, H1–H3).
+// Tᵢ — з режиму реактора, Tₑ — сезонна; обігрів рахуємо в усі сезони.
 
 export type HeatLossBreakdown = {
   coverW: number;
@@ -14,7 +15,8 @@ export type HeatLossBreakdown = {
   coverShare: number | null;
 };
 
-const zeroLoss: HeatLossBreakdown = {
+/** Реактор без обігріву (психрофільний режим): Q = 0. */
+export const NO_HEAT_LOSS: HeatLossBreakdown = {
   coverW: 0,
   wallAirW: 0,
   wallGroundW: 0,
@@ -23,15 +25,18 @@ const zeroLoss: HeatLossBreakdown = {
   coverShare: null,
 };
 
-/** H1: Q_r = Σ U·A·ΔT; для реактора без обігріву Q_r = 0 (H2). */
+/**
+ * H1: Q_r = Σ U·A·ΔT при Tᵢ режиму й Tₑ сезону.
+ * Якщо Tᵢ ≤ Tₑ, доданки з повітрям = 0 (не відʼємні). Без обігріву — NO_HEAT_LOSS (H2).
+ */
 export const reactorHeatLossW = (
   geometry: ReactorGeometry,
-  heat: HeatConstants,
-  heated: boolean,
+  heat: Pick<HeatConstants, 'groundTempC' | 'uCover' | 'uWallAir' | 'uWallGround' | 'uFloor'>,
+  innerTempC: number,
+  outdoorTempC: number,
 ): HeatLossBreakdown => {
-  if (!heated) return zeroLoss;
-  const deltaAir = heat.innerTempC - heat.winterOutdoorTempC;
-  const deltaGround = heat.innerTempC - heat.groundTempC;
+  const deltaAir = Math.max(0, innerTempC - outdoorTempC);
+  const deltaGround = Math.max(0, innerTempC - heat.groundTempC);
   const coverW = heat.uCover * geometry.coverAreaM2 * deltaAir;
   const wallAirW = heat.uWallAir * geometry.wallAirAreaM2 * deltaAir;
   const wallGroundW = heat.uWallGround * geometry.wallGroundAreaM2 * deltaGround;
@@ -47,9 +52,6 @@ export const reactorHeatLossW = (
   };
 };
 
-/** H3: E_обігр = Q / 1000 · HOURS_IN_DAY · зимові доби, кВт·год. */
-export const heatingEnergyKWh = (
-  heatLossW: number,
-  hoursInDay: number,
-  winterDays: number,
-): number => (heatLossW / W_PER_KW) * hoursInDay * winterDays;
+/** H3 (один сезон): Q_s / 1000 · HOURS_IN_DAY · доби сезону в періоді, кВт·год. */
+export const heatingEnergyKWh = (heatLossW: number, hoursInDay: number, days: number): number =>
+  (heatLossW / W_PER_KW) * hoursInDay * days;

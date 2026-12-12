@@ -1,4 +1,5 @@
 import type { ReactorResult, SystemTotals } from '@/shared/helpers/biogas/system';
+import { seasonLabels } from '@/shared/consts/dictionaries';
 import { formatNumber, periodSuffix } from '@/shared/helpers/format';
 import { numberToTex, texText } from '@/shared/helpers/tex';
 import type { AnimalKindId, HeatConstants, Period } from '@/types';
@@ -63,12 +64,22 @@ export const fullEnergyTex = (
   ]);
 };
 
-/** R12: E = M_оброб · e_сум */
-export const producedEnergyTex = (totals: SystemTotals, period: Period): string =>
-  aligned([
-    `E &= M${sub('оброб')} \\cdot e${sub('сум')} = ${n(totals.processedT)}${unit(`т${periodSuffix[period]}`)} \\cdot ${n(totals.mixKWhPerT)}${unit('кВт·год/т')}`,
+/** R12: E = Σ M_оброб,r · e_сум · k_r */
+export const producedEnergyTex = (
+  totals: SystemTotals,
+  reactors: readonly Pick<ReactorResult, 'processedT' | 'yieldFactor'>[],
+  period: Period,
+): string => {
+  const terms = reactors.map(
+    (r) => `${n(r.processedT)} \\cdot ${n(totals.mixKWhPerT)} \\cdot ${param(r.yieldFactor)}`,
+  );
+  const lines = terms.length === 0 ? ['0'] : chunkLines(terms);
+  return aligned([
+    `E &= \\sum_r M${sub('оброб,r')} \\cdot e${sub('сум')} \\cdot k_r`,
+    ...lines.map((line, index) => `${index === 0 ? '&= ' : '&\\quad + '}${line}`),
     `&= ${result(n(totals.producedKWh))}${energyUnit(period)}`,
   ]);
+};
 
 /** N1: E_нетто = E − E_обігр */
 export const netEnergyTex = (totals: SystemTotals, period: Period): string =>
@@ -88,11 +99,12 @@ export const selfSufficiencyTex = (totals: SystemTotals): string => {
   );
 };
 
-/** H1: Q = Σ U·A·ΔT для вибраного реактора */
+/** H1: Q = Σ U·A·ΔT для вибраного реактора (Tᵢ режиму, Tₑ сезону; Tᵢ ≤ Tₑ → 0) */
 export const heatLossTex = (reactor: ReactorResult, heat: HeatConstants): string => {
-  const { geometry: g, winterHeatLoss: q } = reactor;
-  const ti = n(heat.innerTempC);
-  const air = `(${ti} - (${n(heat.winterOutdoorTempC)}))`;
+  const { geometry: g, heatLoss: q } = reactor;
+  const ti = n(reactor.innerTempC);
+  const te = heat.outdoorTempC[reactor.heatLossSeason];
+  const air = reactor.innerTempC > te ? `(${ti} - (${n(te)}))` : '0';
   const ground = `(${ti} - ${n(heat.groundTempC)})`;
   return aligned([
     `Q &= U${sub('накр')} A${sub('накр')} (T_i - T_e) + U${sub('ст,пов')} A${sub('ст,пов')} (T_i - T_e)`,
@@ -103,12 +115,19 @@ export const heatLossTex = (reactor: ReactorResult, heat: HeatConstants): string
   ]);
 };
 
-/** H3: E_обігр = Q / 1000 · год · зимові доби */
+/** H3: E_обігр = Σ_s Q_s / 1000 · год · доби сезону s */
 export const heatingEnergyTex = (
   reactor: ReactorResult,
   hoursInDay: number,
-  winterDays: number,
   period: Period,
-): string =>
-  `E${sub('обігр')} = \\frac{Q}{1000} \\cdot ${n(hoursInDay, 0)} \\cdot ${n(winterDays)}${unit('зимових діб')} = ` +
-  `${result(n(reactor.heatingKWh))}${energyUnit(period)}`;
+): string => {
+  const terms = reactor.heatingTerms.map(
+    (t) =>
+      `\\frac{${n(t.heatLossW)}}{1000} \\cdot ${n(hoursInDay, 0)} \\cdot ${n(t.days)}${unit(`діб (${seasonLabels[t.season].toLowerCase()})`)}`,
+  );
+  return aligned([
+    `E${sub('обігр')} &= \\sum_s \\frac{Q_s}{1000} \\cdot ${n(hoursInDay, 0)} \\cdot d_s`,
+    ...chunkLines(terms).map((line, index) => `${index === 0 ? '&= ' : '&\\quad + '}${line}`),
+    `&= ${result(n(reactor.heatingKWh))}${energyUnit(period)}`,
+  ]);
+};

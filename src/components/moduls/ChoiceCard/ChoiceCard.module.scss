@@ -14,6 +14,11 @@
   text-align: left;
 }
 
+.card:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
 .selected,
 .selected:hover:not(:disabled) {
   background: var(--color-accent);

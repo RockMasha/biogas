@@ -1,14 +1,12 @@
 import styles from './Badge.module.scss';
 
 /** Позначки джерел у UI (CLAUDE.md, розділ 4, п. 5). */
-export type BadgeKind =
-  'article' | 'assumption' | 'custom' | 'needsCheck' | 'notForSolid' | 'reference';
+export type BadgeKind = 'article' | 'assumption' | 'custom' | 'notForSolid' | 'reference';
 
 const defaultText: Record<BadgeKind, string> = {
   article: 'зі статті',
   assumption: 'припущення',
   custom: 'власне джерело',
-  needsCheck: '⚠️ потребує перевірки',
   notForSolid: 'не для твердого гною',
   reference: 'джерело',
 };

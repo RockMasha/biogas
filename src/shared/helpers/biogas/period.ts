@@ -1,3 +1,4 @@
+import { SEASON_IDS } from '@/shared/consts/dictionaries';
 import type { Period, PeriodConstants, Season } from '@/types';
 
 // Перерахунок річних величин на період (docs/DOMAIN.md, 1.5).
@@ -29,26 +30,30 @@ export const toPeriodOrNull = (
 ): number | null =>
   valuePerYear === null ? null : toPeriod(valuePerYear, period, season, constants);
 
-/** Кількість зимових діб у періоді (для обігріву, H3). */
-export const winterDaysInPeriod = (
+export type SeasonDays = {
+  season: Season;
+  days: number;
+};
+
+/**
+ * Доби кожного сезону в періоді (для обігріву, H3).
+ * Рік — 4 сезони по DAYS_IN_YEAR / 4; місяць — DAYS_IN_YEAR / MONTHS вибраного сезону; день — 1.
+ */
+export const seasonDaysInPeriod = (
   period: Period,
   season: Season,
   constants: PeriodConstants,
-): number => {
-  const daysInMonth = constants.daysInYear / constants.monthsInYear;
+): SeasonDays[] => {
   switch (period) {
     case 'year':
-      return constants.winterMonths * daysInMonth;
+      return SEASON_IDS.map((s) => ({ season: s, days: constants.daysInYear / SEASON_IDS.length }));
     case 'month':
-      return season === 'winter' ? daysInMonth : 0;
+      return [{ season, days: constants.daysInYear / constants.monthsInYear }];
     case 'day':
-      return season === 'winter' ? 1 : 0;
+      return [{ season, days: 1 }];
   }
 };
 
-/** Чи рахується обігрів у вибраному періоді. */
-export const isHeatingPeriod = (
-  period: Period,
-  season: Season,
-  constants: PeriodConstants,
-): boolean => winterDaysInPeriod(period, season, constants) > 0;
+/** Сезон, для якого показуємо Q: для року — зима (найбільші втрати), інакше — вибраний. */
+export const displaySeason = (period: Period, season: Season): Season =>
+  period === 'year' ? 'winter' : season;

@@ -2,15 +2,18 @@ import { err, ok, type Result } from 'neverthrow';
 import { z } from 'zod';
 import {
   defaultAnimalKinds,
+  OPERATING_MODE_IDS,
+  primaryOperatingMode,
   REACTOR_SIZE_IDS,
   REACTOR_TYPE_IDS,
 } from '@/shared/consts/dictionaries';
-import { reactorTypes } from '@/shared/consts/env';
+import { operatingModes, reactorTypes } from '@/shared/consts/env';
 import { FARM_COLORS, farmColorAt } from '@/shared/consts/farmColors';
 import { NAME_MAX_LENGTH } from '@/shared/consts/ui';
-import { clampHrtDays } from '@/shared/helpers/biogas/reactors';
+import { clampHrtDays, hrtRangeFor, resolveModeId } from '@/shared/helpers/biogas/reactors';
 import {
   SCENARIO_APP_ID,
+  SCENARIO_SUPPORTED_VERSIONS,
   SCENARIO_VERSION,
   type AnimalIcon,
   type AnimalKind,
@@ -71,13 +74,16 @@ const reactorSchema = z.object({
   name,
   typeId: z.enum(REACTOR_TYPE_IDS as [string, ...string[]], { error: 'невідомий тип' }),
   sizeId: z.enum(REACTOR_SIZE_IDS as [string, ...string[]], { error: 'невідомий розмір' }),
+  // Версія 1 не мала режиму: тоді беремо основний режим типу
+  modeId: z
+    .enum(OPERATING_MODE_IDS as [string, ...string[]], { error: 'невідомий режим' })
+    .optional(),
   hrtDays: z.number().positive({ error: 'HRT має бути > 0' }),
-  heated: z.boolean(),
 });
 
 const scenarioSchema = z.object({
   app: z.literal(SCENARIO_APP_ID),
-  version: z.literal(SCENARIO_VERSION),
+  version: z.union(SCENARIO_SUPPORTED_VERSIONS.map((v) => z.literal(v))),
   savedAt: z.string(),
   name: z.string().trim().max(NAME_MAX_LENGTH),
   farms: z.array(farmSchema),
@@ -123,7 +129,7 @@ export const parseScenario = (data: unknown): Result<Scenario, ScenarioError> =>
   if (!isRecord(data) || data.app !== SCENARIO_APP_ID) {
     return err({ code: 'notScenario', message: 'Файл не є сценарієм BioGrid UA', details: [] });
   }
-  if (data.version !== SCENARIO_VERSION) {
+  if (!(SCENARIO_SUPPORTED_VERSIONS as readonly unknown[]).includes(data.version)) {
     return err({
       code: 'unsupportedVersion',
       message: `Версія сценарію ${String(data.version)} не підтримується`,
@@ -166,20 +172,26 @@ export const parseScenario = (data: unknown): Result<Scenario, ScenarioError> =>
     };
   });
 
-  const reactors = raw.reactors.map((reactor) => {
+  // Режим — сумісний з типом (заблокований → основний), HRT — у межах режиму.
+  const reactors = raw.reactors.map((reactor): Scenario['reactors'][number] => {
     const type = reactorTypes[reactor.typeId as keyof typeof reactorTypes];
+    const modeId = resolveModeId(
+      type.id,
+      (reactor.modeId as keyof typeof operatingModes | undefined) ?? primaryOperatingMode[type.id],
+    );
     return {
-      ...reactor,
+      id: reactor.id,
+      name: reactor.name,
       typeId: type.id,
+      modeId,
       sizeId: reactor.sizeId as Scenario['reactors'][number]['sizeId'],
-      hrtDays: clampHrtDays(reactor.hrtDays, type),
-      heated: type.heatingToggleable ? reactor.heated : type.heated,
+      hrtDays: clampHrtDays(reactor.hrtDays, hrtRangeFor(type, operatingModes[modeId])),
     };
   });
 
   if (problems.length > 0) return err(invalid(problems));
 
-  return ok({ ...raw, animalKinds: kinds, farms, reactors });
+  return ok({ ...raw, version: SCENARIO_VERSION, animalKinds: kinds, farms, reactors });
 };
 
 /** Текст файлу → сценарій. */

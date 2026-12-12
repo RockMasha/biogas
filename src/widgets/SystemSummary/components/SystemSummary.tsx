@@ -9,7 +9,7 @@ import styles from './SystemSummary.module.scss';
 /** Права зона: результати системи, датчик K, шкала енергії, попередження (REQUIREMENTS 1.3). */
 export const SystemSummary = () => {
   const period = useAppSelector(selectPeriod);
-  const { totals, warnings, heatingActive } = useAppSelector(selectSystemResult);
+  const { totals, warnings } = useAppSelector(selectSystemResult);
   const energy = (v: number | null) => energyParts(v, period);
   const mass = (v: number | null) => massParts(v, period);
 
@@ -52,7 +52,6 @@ export const SystemSummary = () => {
           value={totals.heatingKWh}
           format={energy}
           accent="var(--data-heat)"
-          hint={heatingActive ? undefined : 'лише взимку'}
         />
         <StatCard
           label={
@@ -108,6 +107,11 @@ export const SystemSummary = () => {
         )}
         {warnings.liquidOnlyReactor && (
           <Alert tone="warn">Реактор з фіксованою плівкою — не для твердого гною.</Alert>
+        )}
+        {warnings.unheatedReactor && (
+          <Alert tone="warn">
+            Психрофільний реактор без обігріву: узимку реактор охолоне — модель цього не враховує.
+          </Alert>
         )}
       </div>
     </div>

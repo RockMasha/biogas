@@ -33,7 +33,6 @@ export const selectHousesScene = createSelector(
       period: result.period,
       season: result.season,
       snowing,
-      heatingActive: result.heatingActive,
       selfSufficiencyPercent: result.totals.selfSufficiencyPercent,
       farms: result.farms.map((farmResult) => {
         const animals = farms.find((f) => f.id === farmResult.id)?.animals ?? {};
@@ -69,7 +68,7 @@ export const selectHousesScene = createSelector(
         overflow: (r.loadShare ?? 0) > 1,
         surplusT: r.surplusT,
         bubbles: Math.round(REACTOR_BUBBLES_MAX * (safeRatio(r.processedT, maxProcessed) ?? 0)),
-        steam: r.heated && result.heatingActive,
+        steam: r.heatingKWh > 0,
         heatingKWh: r.heatingKWh,
       })),
     };

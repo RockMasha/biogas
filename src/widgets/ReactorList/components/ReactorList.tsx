@@ -2,14 +2,19 @@ import { EntityCard } from '@/components/moduls/EntityCard';
 import { ProgressBar } from '@/components/moduls/ProgressBar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { reactorSizeLabels, reactorTypeLabels } from '@/shared/consts/dictionaries';
-import { formatPowerW, formatShare } from '@/shared/helpers/format';
 import {
-  reactorAdded,
+  operatingModeShortLabels,
+  reactorSizeLabels,
+  reactorTypeLabels,
+} from '@/shared/consts/dictionaries';
+import { formatEnergy, formatNumber, formatShare } from '@/shared/helpers/format';
+import {
   reactorCloned,
+  reactorCreatorOpened,
   reactorEditorOpened,
   reactorRemoved,
   selectEditingReactorId,
+  selectPeriod,
   selectReactorResults,
   useAppDispatch,
   useAppSelector,
@@ -22,6 +27,7 @@ export const ReactorList = () => {
   const dispatch = useAppDispatch();
   const reactors = useAppSelector(selectReactorResults);
   const editingId = useAppSelector(selectEditingReactorId);
+  const period = useAppSelector(selectPeriod);
 
   return (
     <section className={styles.list} aria-labelledby="reactors-title">
@@ -29,7 +35,7 @@ export const ReactorList = () => {
         <h2 id="reactors-title" className={styles.title}>
           Реактори
         </h2>
-        <Button variant="accent" size="sm" onClick={() => dispatch(reactorAdded())}>
+        <Button variant="accent" size="sm" onClick={() => dispatch(reactorCreatorOpened())}>
           <Icon name="plus" size="sm" />
           Додати
         </Button>
@@ -53,15 +59,15 @@ export const ReactorList = () => {
               heated={reactor.heated}
             />
           }
-          chip={`${reactorTypeLabels[reactor.typeId]} · ${reactorSizeLabels[reactor.sizeId]}`}
+          chip={`${reactorTypeLabels[reactor.typeId]} · ${operatingModeShortLabels[reactor.modeId]} ${formatNumber(reactor.innerTempC)} °C · ${reactorSizeLabels[reactor.sizeId]}`}
           meta={
             <span className={styles.meta}>
               <span>завантаження {formatShare(reactor.loadShare)}</span>
               <span className={styles.heat}>
                 {reactor.heated ? (
                   <>
-                    <Icon name="flame" size="sm" title="з обігрівом" />Q{' '}
-                    {formatPowerW(reactor.winterHeatLoss.totalW)}
+                    <Icon name="flame" size="sm" title="з обігрівом" />з обігрівом · E
+                    <sub>обігр</sub> {formatEnergy(reactor.heatingKWh, period)}
                   </>
                 ) : (
                   'без обігріву'

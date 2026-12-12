@@ -49,3 +49,13 @@
   gap: var(--space-2);
   margin: 0;
 }
+
+.warning {
+  @include m.text-small;
+  color: var(--color-text);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -2,7 +2,8 @@ import { useId, useMemo, useState } from 'react';
 import { Badge } from '@/components/moduls/Badge';
 import { FormulaView } from '@/components/moduls/FormulaView';
 import { Icon } from '@/components/ui/Icon';
-import { formatEnergy, formatPercent, formatPowerW } from '@/shared/helpers/format';
+import { seasonLabels } from '@/shared/consts/dictionaries';
+import { formatEnergy, formatNumber, formatPercent, formatPowerW } from '@/shared/helpers/format';
 import {
   selectEnergyFormula,
   selectFormulaReactor,
@@ -41,7 +42,10 @@ export const FormulaPanel = () => {
       ),
     [formula, activeKindId, totals.fullElectricityKWhPerYear],
   );
-  const producedTex = useMemo(() => producedEnergyTex(totals, period), [totals, period]);
+  const producedTex = useMemo(
+    () => producedEnergyTex(totals, formula.reactors, period),
+    [totals, formula.reactors, period],
+  );
   const netTex = useMemo(() => netEnergyTex(totals, period), [totals, period]);
   const kTex = useMemo(() => selfSufficiencyTex(totals), [totals]);
   const heatTex = useMemo(
@@ -49,10 +53,7 @@ export const FormulaPanel = () => {
     [reactor, heatConsts.heat],
   );
   const heatingTex = useMemo(
-    () =>
-      reactor
-        ? heatingEnergyTex(reactor, heatConsts.hoursInDay, heatConsts.winterDays, heatConsts.period)
-        : null,
+    () => (reactor ? heatingEnergyTex(reactor, heatConsts.hoursInDay, heatConsts.period) : null),
     [reactor, heatConsts],
   );
 
@@ -105,21 +106,22 @@ export const FormulaPanel = () => {
               <>
                 <FormulaView
                   tex={heatTex}
-                  ariaLabel={`Тепловтрати реактора ${reactor.name}: ${formatPowerW(reactor.winterHeatLoss.totalW)}`}
+                  ariaLabel={`Тепловтрати реактора ${reactor.name}: ${formatPowerW(reactor.heatLoss.totalW)}`}
                 />
+                <p className={styles.note}>
+                  Q — для сезону «{seasonLabels[reactor.heatLossSeason].toLowerCase()}» (Tₑ{' '}
+                  {formatNumber(heatConsts.heat.outdoorTempC[reactor.heatLossSeason])} °C), Tᵢ{' '}
+                  {formatNumber(reactor.innerTempC)} °C — з режиму реактора.
+                </p>
                 <FormulaView
                   tex={heatingTex}
                   ariaLabel={`Енергія на обігрів за період: ${formatEnergy(reactor.heatingKWh, period)}`}
                 />
-                {!formula.heatingActive && (
-                  <p className={styles.note}>
-                    У вибраному сезоні обігрів не рахуємо (зимових діб — 0): спрощення моделі.
-                  </p>
-                )}
               </>
             ) : (
               <p className={styles.note}>
-                Реактор без обігріву: Q = 0, E<sub>обігр</sub> = 0.
+                Психрофільний реактор без обігріву: Q = 0, E<sub>обігр</sub> = 0. Узимку реактор
+                охолоне — модель цього не враховує.
               </p>
             )}
             <p className={styles.note}>

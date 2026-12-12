@@ -72,6 +72,8 @@ export type HerdTotals = {
   methaneM3PerYear: number;
   fullElectricityKWhPerYear: number;
   mixEnergyKWhPerT: number | null;
+  /** Метан на 1 т суміші, м³/т (для продуктивності реактора); M = 0 → null */
+  mixMethaneM3PerT: number | null;
 };
 
 export const herdTotals = (herd: readonly HerdEntry[], energy: EnergyConstants): HerdTotals => {
@@ -84,5 +86,6 @@ export const herdTotals = (herd: readonly HerdEntry[], energy: EnergyConstants):
     methaneM3PerYear: methane,
     fullElectricityKWhPerYear: full,
     mixEnergyKWhPerT: mixEnergyKWhPerT(full, manure),
+    mixMethaneM3PerT: manure > 0 ? methane / manure : null,
   };
 };

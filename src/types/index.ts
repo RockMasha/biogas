@@ -4,7 +4,7 @@ export type * from './models/reactor';
 export type * from './models/period';
 export type * from './models/constants';
 export type * from './models/scenario';
-export { SCENARIO_APP_ID, SCENARIO_VERSION } from './models/scenario';
+export { SCENARIO_APP_ID, SCENARIO_SUPPORTED_VERSIONS, SCENARIO_VERSION } from './models/scenario';
 export type * from './api/scenarioError';
 export type { EnvIssue } from './api/envError';
 export { EnvValidationError } from './api/envError';

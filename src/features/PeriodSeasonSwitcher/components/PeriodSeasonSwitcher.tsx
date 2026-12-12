@@ -1,7 +1,6 @@
 import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { periodLabels, seasonLabels } from '@/shared/consts/dictionaries';
-import { env } from '@/shared/consts/env';
 import {
   periodSet,
   seasonSet,
@@ -46,14 +45,8 @@ export const PeriodSeasonSwitcher = () => {
           onChange={(value) => dispatch(seasonSet(value))}
         />
       )}
-      <Tooltip
-        text={`Виробництво ділимо на період порівну (сезонний коефіцієнт поки однаковий). K змінюється з періодом і сезоном лише через обігрів: його рахуємо тільки взимку, за рік — ${env.period.winterMonths} зимові місяці.`}
-      >
-        <span className={styles.hint}>
-          {seasonVisible && season !== 'winter'
-            ? 'обігрів рахуємо лише взимку — спрощення моделі'
-            : 'K змінюється лише через обігрів'}
-        </span>
+      <Tooltip text="Виробництво ділимо на період порівну (сезонний коефіцієнт поки однаковий). K змінюється з періодом і сезоном лише через обігрів: він рахується в усі сезони, різниться лише зовнішня температура Tₑ; за рік — сума чотирьох сезонів.">
+        <span className={styles.hint}>K змінюється лише через обігрів</span>
       </Tooltip>
     </div>
   );

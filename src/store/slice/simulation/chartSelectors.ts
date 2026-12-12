@@ -21,7 +21,8 @@ export const selectChartData = createSelector(
     return {
       period: result.period,
       season: result.season,
-      heatingActive: result.heatingActive,
+      /** Усі реактори психрофільні — обігріву немає в жодному сезоні */
+      noHeatedReactors: result.reactors.length > 0 && result.reactors.every((r) => !r.heated),
       // Без тварин попередження про обігрів — шум (достатньо «немає тварин»)
       heatingExceedsProduction:
         result.warnings.heatingExceedsProduction && !result.warnings.noAnimals,

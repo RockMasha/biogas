@@ -1,6 +1,13 @@
 import type { AnimalParams, ArticleAnimalId } from './animal';
 import type { Season } from './period';
-import type { ReactorSize, ReactorSizeId, ReactorType, ReactorTypeId } from './reactor';
+import type {
+  OperatingMode,
+  OperatingModeId,
+  ReactorSize,
+  ReactorSizeId,
+  ReactorType,
+  ReactorTypeId,
+} from './reactor';
 
 /** Енергетика, [A] с. 4 */
 export type EnergyConstants = {
@@ -14,16 +21,14 @@ export type PeriodConstants = {
   daysInYear: number;
   monthsInYear: number;
   hoursInDay: number;
-  /** Скільки місяців за рік рахуємо обігрів */
-  winterMonths: number;
   /** k_сезон — поки всі = 1 */
   seasonFactors: Record<Season, number>;
 };
 
 /** Тепловтрати реактора, [T] */
 export type HeatConstants = {
-  innerTempC: number;
-  winterOutdoorTempC: number;
+  /** Tₑ за сезонами, °C (весна/літо/осінь — припущення) */
+  outdoorTempC: Record<Season, number>;
   groundTempC: number;
   /** Вт/(м²·К) */
   uCover: number;
@@ -44,6 +49,7 @@ export type ModelConstants = {
   manureDensityTPerM3: number;
   animalDefaults: Record<ArticleAnimalId, AnimalParams>;
   reactorTypes: Record<ReactorTypeId, ReactorType>;
+  operatingModes: Record<OperatingModeId, OperatingMode>;
   reactorSizes: Record<ReactorSizeId, ReactorSize>;
   sliderMax: SliderLimits;
 };

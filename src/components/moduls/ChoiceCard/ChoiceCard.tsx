@@ -6,15 +6,25 @@ type ChoiceCardProps = {
   selected: boolean;
   onSelect: () => void;
   badges?: ReactNode;
+  /** Недоступний варіант: неактивна картка, пояснення — у children */
+  disabled?: boolean;
   children?: ReactNode;
 };
 
-/** Картка-варіант (тип або розмір реактора). Батьківський контейнер має role="radiogroup". */
-export const ChoiceCard = ({ title, selected, onSelect, badges, children }: ChoiceCardProps) => (
+/** Картка-варіант (тип, режим або розмір реактора). Батьківський контейнер має role="radiogroup". */
+export const ChoiceCard = ({
+  title,
+  selected,
+  onSelect,
+  badges,
+  disabled = false,
+  children,
+}: ChoiceCardProps) => (
   <button
     type="button"
     role="radio"
     aria-checked={selected}
+    disabled={disabled}
     className={`${styles.card} ${selected ? styles.selected : ''}`}
     onClick={onSelect}
   >

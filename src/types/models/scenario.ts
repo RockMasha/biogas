@@ -5,7 +5,9 @@ import type { Reactor } from './reactor';
 
 /** Позначка файлу сценарію BioGrid UA. */
 export const SCENARIO_APP_ID = 'biogrid-ua';
-export const SCENARIO_VERSION = 1;
+export const SCENARIO_VERSION = 2;
+/** Версія 1 — без режиму реактора; мігрується при імпорті. */
+export const SCENARIO_SUPPORTED_VERSIONS = [1, SCENARIO_VERSION] as const;
 
 /** Сценарій: усе, що зберігається в localStorage і JSON-файлі. */
 export type Scenario = {

@@ -2,18 +2,26 @@ import { PERCENT } from '@/shared/consts/units';
 
 // Енергія системи, нетто та самозабезпечення (docs/DOMAIN.md, 1.2 R12–R13, 1.4 N1–N2).
 
-/** R12: E = M_оброб · e_сум. Без гною (e_сум = null) — 0. */
-export const producedEnergyKWh = (processedManureT: number, mixKWhPerT: number | null): number =>
-  mixKWhPerT === null ? 0 : processedManureT * mixKWhPerT;
+/** R12: E_r = M_оброб,r · e_сум · k_r. Без гною (e_сум = null) — 0. */
+export const producedEnergyKWh = (
+  processedManureT: number,
+  mixKWhPerT: number | null,
+  yieldFactor: number,
+): number => (mixKWhPerT === null ? 0 : processedManureT * mixKWhPerT * yieldFactor);
 
-/** R13: E_max = Σ M_max,r · e_сум. Без гною суміш невідома → null. */
+export type ReactorCapacityInput = {
+  capacityT: number | null;
+  /** k_r — множник режиму */
+  yieldFactor: number;
+};
+
+/** R13: E_max = Σ M_max,r · e_сум · k_r. Без гною суміш невідома → null. */
 export const maxEnergyKWh = (
-  capacitiesT: readonly (number | null)[],
+  reactors: readonly ReactorCapacityInput[],
   mixKWhPerT: number | null,
 ): number | null => {
   if (mixKWhPerT === null) return null;
-  const totalCapacity = capacitiesT.reduce<number>((sum, c) => sum + (c ?? 0), 0);
-  return totalCapacity * mixKWhPerT;
+  return reactors.reduce((sum, r) => sum + (r.capacityT ?? 0) * mixKWhPerT * r.yieldFactor, 0);
 };
 
 /** N1: E_нетто = E − E_обігр. */

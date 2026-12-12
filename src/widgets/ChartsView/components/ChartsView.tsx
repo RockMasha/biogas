@@ -54,8 +54,8 @@ export const ChartsView = () => {
       ? periodLabels[period]
       : `${periodLabels[period]} · ${seasonLabels[data.season]}`;
 
-  const heatNote = !data.heatingActive
-    ? 'Обігрів рахуємо лише взимку — оберіть «Зима» або період «Рік».'
+  const heatNote = data.noHeatedReactors
+    ? 'Реактори без обігріву (психрофільний режим): E обігр = 0.'
     : data.heatingExceedsProduction
       ? `Обігрів більший за виробництво: не покрито ${formatEnergy(data.heatSplit.heatingUncoveredKWh, period)}.`
       : undefined;

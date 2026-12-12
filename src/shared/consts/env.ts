@@ -5,11 +5,15 @@ import {
   type AnimalParams,
   type ArticleAnimalId,
   type EnvIssue,
+  type HrtRange,
   type ModelConstants,
+  type OperatingMode,
+  type OperatingModeId,
   type ReactorSize,
   type ReactorSizeId,
   type ReactorType,
   type ReactorTypeId,
+  type Season,
 } from '@/types';
 
 // ---------------------------------------------------------------------
@@ -31,16 +35,14 @@ const anyNumber = () => numberValue();
 const positive = () => numberValue().pipe(z.number().positive({ error: 'має бути > 0' }));
 /** Частка в (0, 1]. */
 const share = () => positive().pipe(z.number().max(1, { error: 'має бути ≤ 1' }));
-/** Необовʼязкове число > 0 (DM_MAX, OLR). */
+/** Необовʼязкове число > 0 (DM_MAX, OLR, винятки HRT). */
 const optionalPositive = () =>
   z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
     positive().optional(),
   );
-const flag = () =>
-  presentString.pipe(
-    z.enum(['true', 'false'], { error: 'має бути true або false' }).transform((v) => v === 'true'),
-  );
+const gasKind = () =>
+  presentString.pipe(z.enum(['biogas', 'methane'], { error: 'має бути biogas або methane' }));
 
 const reactorTypeKeys = {
   coveredLagoon: 'COVERED_LAGOON',
@@ -63,8 +65,23 @@ const sizeKeys = {
   large: 'LARGE',
 } as const satisfies Record<ReactorSizeId, string>;
 
-/** Типи, у яких обігрів можна перемикати в UI (docs/DOMAIN.md, 2.3). */
-const HEATING_TOGGLEABLE: readonly ReactorTypeId[] = ['cstr'];
+const modeKeys = {
+  psychrophilic: 'PSYCHROPHILIC',
+  mesophilic: 'MESOPHILIC',
+  thermophilic: 'THERMOPHILIC',
+} as const satisfies Record<OperatingModeId, string>;
+
+const seasonKeys = {
+  winter: 'WINTER',
+  spring: 'SPRING',
+  summer: 'SUMMER',
+  autumn: 'AUTUMN',
+} as const satisfies Record<Season, string>;
+
+/** Режими без обігріву: психрофільний реактор не гріють, Q = 0 (docs/DOMAIN.md, 1.3). */
+const UNHEATED_MODES: readonly OperatingModeId[] = ['psychrophilic'];
+
+const HRT_PARTS = ['MIN', 'MAX', 'DEFAULT'] as const;
 
 const shape: Record<string, z.ZodType> = {
   VITE_METHANE_ENERGY_KWH_PER_M3: positive(),
@@ -73,7 +90,6 @@ const shape: Record<string, z.ZodType> = {
   VITE_DAYS_IN_YEAR: positive(),
   VITE_MONTHS_IN_YEAR: positive(),
   VITE_HOURS_IN_DAY: positive(),
-  VITE_WINTER_MONTHS: positive(),
   VITE_SEASON_FACTOR_WINTER: positive(),
   VITE_SEASON_FACTOR_SPRING: positive(),
   VITE_SEASON_FACTOR_SUMMER: positive(),
@@ -81,8 +97,6 @@ const shape: Record<string, z.ZodType> = {
 
   VITE_MANURE_DENSITY_T_PER_M3: positive(),
 
-  VITE_DIGESTER_INNER_TEMP_C: anyNumber(),
-  VITE_WINTER_OUTDOOR_TEMP_C: anyNumber(),
   VITE_GROUND_TEMP_C: anyNumber(),
   VITE_U_COVER: positive(),
   VITE_U_WALL_AIR: positive(),
@@ -109,16 +123,32 @@ for (const key of Object.values(sizeKeys)) {
   shape[`VITE_REACTOR_${key}_HEIGHT_M`] = positive();
 }
 
+for (const key of Object.values(seasonKeys)) {
+  shape[`VITE_OUTDOOR_TEMP_${key}_C`] = anyNumber();
+}
+
+for (const key of Object.values(modeKeys)) {
+  const prefix = `VITE_MODE_${key}`;
+  shape[`${prefix}_TEMP_MIN_C`] = anyNumber();
+  shape[`${prefix}_TEMP_MAX_C`] = anyNumber();
+  shape[`${prefix}_INNER_TEMP_C`] = anyNumber();
+  for (const part of HRT_PARTS) shape[`${prefix}_HRT_${part}`] = positive();
+  shape[`${prefix}_YIELD_FACTOR`] = positive();
+  shape[`${prefix}_REF_PRODUCTIVITY_MIN`] = positive();
+  shape[`${prefix}_REF_PRODUCTIVITY_MAX`] = optionalPositive();
+  shape[`${prefix}_REF_GAS`] = gasKind();
+}
+
 for (const key of Object.values(reactorTypeKeys)) {
   const prefix = `VITE_REACTOR_${key}`;
-  shape[`${prefix}_HRT_MIN`] = positive();
-  shape[`${prefix}_HRT_MAX`] = positive();
-  shape[`${prefix}_HRT_DEFAULT`] = positive();
   shape[`${prefix}_DM_MIN`] = positive();
   shape[`${prefix}_DM_MAX`] = optionalPositive();
   shape[`${prefix}_OLR_MIN`] = optionalPositive();
   shape[`${prefix}_OLR_MAX`] = optionalPositive();
-  shape[`${prefix}_HEATED`] = flag();
+  // Винятки HRT для пари тип + режим — необовʼязкові, але або всі три, або жодного.
+  for (const modeKey of Object.values(modeKeys)) {
+    for (const part of HRT_PARTS) shape[`${prefix}_${modeKey}_HRT_${part}`] = optionalPositive();
+  }
 }
 
 type ParsedEnv = Record<string, unknown>;
@@ -133,29 +163,60 @@ const readOptionalNumber = (values: ParsedEnv, key: string): number | null => {
   return typeof value === 'number' ? value : null;
 };
 
-const readFlag = (values: ParsedEnv, key: string): boolean => values[key] === true;
+const readHrt = (values: ParsedEnv, prefix: string): HrtRange => ({
+  minDays: readNumber(values, `${prefix}_HRT_MIN`),
+  maxDays: readNumber(values, `${prefix}_HRT_MAX`),
+  defaultDays: readNumber(values, `${prefix}_HRT_DEFAULT`),
+});
+
+/** Виняток HRT для пари тип + режим: null, якщо змінних немає. */
+const readOptionalHrt = (values: ParsedEnv, prefix: string): HrtRange | null =>
+  HRT_PARTS.every((part) => typeof values[`${prefix}_HRT_${part}`] === 'number')
+    ? readHrt(values, prefix)
+    : null;
 
 const envSchema = z.object(shape).superRefine(
   (values: ParsedEnv, ctx) => {
     const addIssue = (variable: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [variable], message });
 
-    for (const key of Object.values(reactorTypeKeys)) {
-      const prefix = `VITE_REACTOR_${key}`;
-      const min = readNumber(values, `${prefix}_HRT_MIN`);
-      const max = readNumber(values, `${prefix}_HRT_MAX`);
-      const def = readNumber(values, `${prefix}_HRT_DEFAULT`);
-      if (!(min <= def && def <= max)) {
+    const checkHrt = (prefix: string) => {
+      const { minDays, maxDays, defaultDays } = readHrt(values, prefix);
+      if (!(minDays <= defaultDays && defaultDays <= maxDays)) {
         addIssue(`${prefix}_HRT_DEFAULT`, 'має виконуватись HRT_MIN ≤ HRT_DEFAULT ≤ HRT_MAX');
+      }
+    };
+
+    const ground = readNumber(values, 'VITE_GROUND_TEMP_C');
+    for (const key of Object.values(modeKeys)) {
+      const prefix = `VITE_MODE_${key}`;
+      checkHrt(prefix);
+      const inner = readNumber(values, `${prefix}_INNER_TEMP_C`);
+      const min = readNumber(values, `${prefix}_TEMP_MIN_C`);
+      const max = readNumber(values, `${prefix}_TEMP_MAX_C`);
+      if (!(min <= inner && inner <= max)) {
+        addIssue(`${prefix}_INNER_TEMP_C`, 'має виконуватись TEMP_MIN ≤ INNER_TEMP ≤ TEMP_MAX');
+      }
+      if (!(inner > ground)) {
+        addIssue(`${prefix}_INNER_TEMP_C`, 'має бути вищою за температуру ґрунту T_ґр');
+      }
+      const refMax = readOptionalNumber(values, `${prefix}_REF_PRODUCTIVITY_MAX`);
+      if (refMax !== null && refMax < readNumber(values, `${prefix}_REF_PRODUCTIVITY_MIN`)) {
+        addIssue(`${prefix}_REF_PRODUCTIVITY_MAX`, 'має бути ≥ REF_PRODUCTIVITY_MIN');
       }
     }
 
-    const inner = readNumber(values, 'VITE_DIGESTER_INNER_TEMP_C');
-    if (!(inner > readNumber(values, 'VITE_WINTER_OUTDOOR_TEMP_C'))) {
-      addIssue('VITE_WINTER_OUTDOOR_TEMP_C', 'має бути нижчою за температуру в реакторі Tᵢ');
-    }
-    if (!(inner > readNumber(values, 'VITE_GROUND_TEMP_C'))) {
-      addIssue('VITE_GROUND_TEMP_C', 'має бути нижчою за температуру в реакторі Tᵢ');
+    for (const key of Object.values(reactorTypeKeys)) {
+      for (const modeKey of Object.values(modeKeys)) {
+        const prefix = `VITE_REACTOR_${key}_${modeKey}`;
+        const present = HRT_PARTS.filter((part) => values[`${prefix}_HRT_${part}`] !== undefined);
+        if (present.length === 0) continue;
+        if (present.length < HRT_PARTS.length) {
+          addIssue(`${prefix}_HRT_MIN`, 'виняток HRT задається трьома змінними: MIN, MAX, DEFAULT');
+        } else {
+          checkHrt(prefix);
+        }
+      }
     }
   },
   // Перехресні перевірки запускаємо навіть тоді, коли інші змінні некоректні, щоб показати всі помилки.
@@ -189,23 +250,56 @@ const buildConstants = (v: ParsedEnv): ModelConstants => {
     Object.entries(reactorTypeKeys).map(([id, key]): [ReactorTypeId, ReactorType] => {
       const prefix = `VITE_REACTOR_${key}`;
       const typeId = id as ReactorTypeId;
+      const hrtOverrides: Partial<Record<OperatingModeId, HrtRange>> = {};
+      for (const [modeId, modeKey] of Object.entries(modeKeys)) {
+        const range = readOptionalHrt(v, `${prefix}_${modeKey}`);
+        if (range) hrtOverrides[modeId as OperatingModeId] = range;
+      }
       return [
         typeId,
         {
           id: typeId,
-          hrtMinDays: readNumber(v, `${prefix}_HRT_MIN`),
-          hrtMaxDays: readNumber(v, `${prefix}_HRT_MAX`),
-          hrtDefaultDays: readNumber(v, `${prefix}_HRT_DEFAULT`),
           dryMatterMinPercent: readNumber(v, `${prefix}_DM_MIN`),
           dryMatterMaxPercent: readOptionalNumber(v, `${prefix}_DM_MAX`),
           organicLoadMin: readOptionalNumber(v, `${prefix}_OLR_MIN`),
           organicLoadMax: readOptionalNumber(v, `${prefix}_OLR_MAX`),
-          heated: readFlag(v, `${prefix}_HEATED`),
-          heatingToggleable: HEATING_TOGGLEABLE.includes(typeId),
+          hrtOverrides,
         },
       ];
     }),
   ) as Record<ReactorTypeId, ReactorType>;
+
+  const operatingModes = Object.fromEntries(
+    Object.entries(modeKeys).map(([id, key]): [OperatingModeId, OperatingMode] => {
+      const prefix = `VITE_MODE_${key}`;
+      const modeId = id as OperatingModeId;
+      const gas = v[`${prefix}_REF_GAS`];
+      return [
+        modeId,
+        {
+          id: modeId,
+          tempMinC: readNumber(v, `${prefix}_TEMP_MIN_C`),
+          tempMaxC: readNumber(v, `${prefix}_TEMP_MAX_C`),
+          innerTempC: readNumber(v, `${prefix}_INNER_TEMP_C`),
+          hrt: readHrt(v, prefix),
+          yieldFactor: readNumber(v, `${prefix}_YIELD_FACTOR`),
+          heated: !UNHEATED_MODES.includes(modeId),
+          reference: {
+            gas: gas === 'biogas' ? 'biogas' : 'methane',
+            min: readNumber(v, `${prefix}_REF_PRODUCTIVITY_MIN`),
+            max: readOptionalNumber(v, `${prefix}_REF_PRODUCTIVITY_MAX`),
+          },
+        },
+      ];
+    }),
+  ) as Record<OperatingModeId, OperatingMode>;
+
+  const outdoorTempC = Object.fromEntries(
+    Object.entries(seasonKeys).map(([season, key]) => [
+      season,
+      readNumber(v, `VITE_OUTDOOR_TEMP_${key}_C`),
+    ]),
+  ) as Record<Season, number>;
 
   return {
     energy: {
@@ -216,7 +310,6 @@ const buildConstants = (v: ParsedEnv): ModelConstants => {
       daysInYear: readNumber(v, 'VITE_DAYS_IN_YEAR'),
       monthsInYear: readNumber(v, 'VITE_MONTHS_IN_YEAR'),
       hoursInDay: readNumber(v, 'VITE_HOURS_IN_DAY'),
-      winterMonths: readNumber(v, 'VITE_WINTER_MONTHS'),
       seasonFactors: {
         winter: readNumber(v, 'VITE_SEASON_FACTOR_WINTER'),
         spring: readNumber(v, 'VITE_SEASON_FACTOR_SPRING'),
@@ -225,8 +318,7 @@ const buildConstants = (v: ParsedEnv): ModelConstants => {
       },
     },
     heat: {
-      innerTempC: readNumber(v, 'VITE_DIGESTER_INNER_TEMP_C'),
-      winterOutdoorTempC: readNumber(v, 'VITE_WINTER_OUTDOOR_TEMP_C'),
+      outdoorTempC,
       groundTempC: readNumber(v, 'VITE_GROUND_TEMP_C'),
       uCover: readNumber(v, 'VITE_U_COVER'),
       uWallAir: readNumber(v, 'VITE_U_WALL_AIR'),
@@ -238,6 +330,7 @@ const buildConstants = (v: ParsedEnv): ModelConstants => {
     manureDensityTPerM3: readNumber(v, 'VITE_MANURE_DENSITY_T_PER_M3'),
     animalDefaults,
     reactorTypes,
+    operatingModes,
     reactorSizes,
     sliderMax: {
       cattle: readNumber(v, 'VITE_SLIDER_MAX_CATTLE'),
@@ -274,4 +367,4 @@ export const env: ModelConstants = parseEnv(import.meta.env).match(
   },
 );
 
-export const { animalDefaults, reactorTypes, reactorSizes } = env;
+export const { animalDefaults, reactorTypes, reactorSizes, operatingModes } = env;

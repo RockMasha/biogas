@@ -2,12 +2,13 @@ import { useCallback } from 'react';
 import { Drawer } from '@/components/ui/Drawer';
 import { AnimalCatalog } from '@/features/AnimalCatalog';
 import { FarmEditor } from '@/features/FarmEditor';
-import { ReactorEditor } from '@/features/ReactorEditor';
+import { ReactorCreator, ReactorEditor } from '@/features/ReactorEditor';
 import {
   editorClosed,
   selectCatalogOpen,
   selectEditingFarmId,
   selectEditingReactorId,
+  selectReactorCreatorOpen,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
@@ -19,10 +20,17 @@ export const EditorPanel = () => {
   const farmId = useAppSelector(selectEditingFarmId);
   const reactorId = useAppSelector(selectEditingReactorId);
   const catalogOpen = useAppSelector(selectCatalogOpen);
+  const creatorOpen = useAppSelector(selectReactorCreatorOpen);
   const close = useCallback(() => dispatch(editorClosed()), [dispatch]);
 
-  const open = farmId !== null || reactorId !== null || catalogOpen;
-  const title = catalogOpen ? 'Види тварин' : farmId !== null ? 'Господарство' : 'Реактор';
+  const open = farmId !== null || reactorId !== null || catalogOpen || creatorOpen;
+  const title = catalogOpen
+    ? 'Види тварин'
+    : creatorOpen
+      ? 'Новий реактор'
+      : farmId !== null
+        ? 'Господарство'
+        : 'Реактор';
 
   return (
     <Drawer
@@ -33,6 +41,7 @@ export const EditorPanel = () => {
     >
       {farmId !== null && <FarmEditor key={farmId} farmId={farmId} />}
       {reactorId !== null && <ReactorEditor key={reactorId} reactorId={reactorId} />}
+      {creatorOpen && <ReactorCreator />}
       {catalogOpen && <AnimalCatalog />}
     </Drawer>
   );

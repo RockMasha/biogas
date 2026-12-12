@@ -2,7 +2,14 @@ import { useMemo, useRef } from 'react';
 import { DataTable, type DataTableColumn } from '@/components/moduls/DataTable';
 import { Icon } from '@/components/ui/Icon';
 import { ExportButton } from '@/features/ExportButton';
-import { periodLabels, reactorSizeLabels, reactorTypeLabels } from '@/shared/consts/dictionaries';
+import {
+  operatingModeLabels,
+  periodLabels,
+  reactorSizeLabels,
+  reactorTypeLabels,
+  seasonLabels,
+} from '@/shared/consts/dictionaries';
+import { displaySeason } from '@/shared/helpers/biogas/period';
 import type { FarmResult, ReactorResult } from '@/shared/helpers/biogas/system';
 import {
   formatEnergy,
@@ -135,6 +142,7 @@ export const TableView = () => {
     ];
   }, [result.species, kinds, farms, totals]);
 
+  const heatSeason = displaySeason(period, result.season);
   const reactorColumns = useMemo(
     (): DataTableColumn<ReactorResult>[] => [
       {
@@ -159,6 +167,33 @@ export const TableView = () => {
           </span>
         ),
         sortValue: (row) => reactorTypeLabels[row.typeId],
+      },
+      {
+        id: 'mode',
+        header: 'Режим',
+        render: (row) => (
+          <span className={styles.stack}>
+            {operatingModeLabels[row.modeId]}
+            <span className={styles.muted}>{row.heated ? 'з обігрівом' : 'без обігріву'}</span>
+          </span>
+        ),
+        sortValue: (row) => row.innerTempC,
+      },
+      {
+        id: 'innerTemp',
+        header: 'Tᵢ',
+        headerLabel: 'Температура в реакторі',
+        align: 'right',
+        render: (row) => `${formatNumber(row.innerTempC)} °C`,
+        sortValue: (row) => row.innerTempC,
+      },
+      {
+        id: 'yieldFactor',
+        header: 'k',
+        headerLabel: 'Коефіцієнт виходу газу режиму',
+        align: 'right',
+        render: (row) => formatNumber(row.yieldFactor),
+        sortValue: (row) => row.yieldFactor,
       },
       {
         id: 'volume',
@@ -231,10 +266,10 @@ export const TableView = () => {
       {
         id: 'heatLoss',
         header: 'Q',
-        headerLabel: 'Тепловтрати взимку',
+        headerLabel: `Тепловтрати (${seasonLabels[heatSeason].toLowerCase()})`,
         align: 'right',
-        render: (row) => formatPowerW(row.winterHeatLoss.totalW),
-        sortValue: (row) => row.winterHeatLoss.totalW,
+        render: (row) => formatPowerW(row.heatLoss.totalW),
+        sortValue: (row) => row.heatLoss.totalW,
         footer: formatPowerW(reactorTotals.heatLossW),
       },
       {
@@ -251,7 +286,7 @@ export const TableView = () => {
         footer: formatEnergy(reactorTotals.heatingKWh),
       },
     ],
-    [reactorTotals],
+    [reactorTotals, heatSeason],
   );
 
   const periodNote = `за період: ${periodLabels[period].toLowerCase()}`;
@@ -297,8 +332,9 @@ export const TableView = () => {
         />
       </div>
       <p className={styles.note}>
-        Q — тепловтрати при зимовій температурі; E<sub>обігр</sub> рахується лише взимку. CSV — у
-        фіксованих одиницях (кВт·год, т) для Excel.
+        Q — тепловтрати при Tᵢ режиму й Tₑ сезону (для року — зима); E<sub>обігр</sub> рахується в
+        усі сезони, психрофільні реактори — без обігріву. CSV — у фіксованих одиницях (кВт·год, т)
+        для Excel.
       </p>
     </div>
   );

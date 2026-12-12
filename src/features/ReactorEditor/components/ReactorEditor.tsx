@@ -1,45 +1,42 @@
 import { useState } from 'react';
 import { Badge } from '@/components/moduls/Badge';
-import { ChoiceCard } from '@/components/moduls/ChoiceCard';
 import { SliderField } from '@/components/moduls/SliderField';
 import { StatCard } from '@/components/moduls/StatCard';
 import { TextInput } from '@/components/ui/TextInput';
-import { Toggle } from '@/components/ui/Toggle';
-import {
-  REACTOR_TYPE_IDS,
-  reactorSizeLabels,
-  reactorTypeLabels,
-} from '@/shared/consts/dictionaries';
-import { reactorTypes } from '@/shared/consts/env';
+import { operatingModeLabels, seasonLabels } from '@/shared/consts/dictionaries';
+import { operatingModes, reactorTypes } from '@/shared/consts/env';
 import { HRT_SLIDER_STEP_DAYS, NAME_MAX_LENGTH } from '@/shared/consts/ui';
+import { hrtRangeFor } from '@/shared/helpers/biogas/reactors';
 import {
-  EMPTY_VALUE,
   energyParts,
   formatNumber,
-  formatPowerW,
-  formatVolume,
+  formatRangeOrApprox,
   massParts,
   powerParts,
+  productivityParts,
+  productivityUnit,
   shareParts,
   volumeParts,
 } from '@/shared/helpers/format';
 import { nameSchema, rangeSchema, validate } from '@/shared/helpers/validation';
 import {
-  reactorHeatingSet,
   reactorHrtSet,
+  reactorModeChanged,
   reactorRenamed,
   reactorSizeChanged,
   reactorTypeChanged,
   selectPeriod,
   selectReactorById,
   selectReactorResultById,
-  selectReactorSizeReference,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import type { ReactorId, ReactorType } from '@/types';
-import { reactorSizeBadges, reactorTypeBadges, reactorTypeNotes } from '../consts/reactorBadges';
+import type { ReactorId } from '@/types';
+import { formatRange } from '../helpers/range';
+import { ModePicker } from './ModePicker';
 import styles from './ReactorEditor.module.scss';
+import { SizePicker } from './SizePicker';
+import { TypePicker } from './TypePicker';
 
 type ReactorEditorProps = {
   reactorId: ReactorId;
@@ -47,31 +44,20 @@ type ReactorEditorProps = {
 
 const reactorNameSchema = nameSchema(NAME_MAX_LENGTH);
 
-const range = (min: number | null, max: number | null, unit: string): string => {
-  if (min === null && max === null) return EMPTY_VALUE;
-  if (max === null) return `від ${formatNumber(min)} ${unit}`;
-  if (min === null) return `до ${formatNumber(max)} ${unit}`;
-  return `${formatNumber(min)}–${formatNumber(max)} ${unit}`;
-};
-
-const heatingText = (type: ReactorType): string => {
-  if (type.heatingToggleable) return 'обігрів: перемикач';
-  return type.heated ? 'обігрів: потрібен' : 'обігрів: не потрібен';
-};
-
-/** Редактор реактора: тип, HRT, обігрів, розмір (docs/REQUIREMENTS.md, розділ 4). */
+/** Редактор реактора: тип, режим, HRT, розмір (docs/REQUIREMENTS.md, розділ 4). */
 export const ReactorEditor = ({ reactorId }: ReactorEditorProps) => {
   const dispatch = useAppDispatch();
   const reactor = useAppSelector((state) => selectReactorById(state, reactorId));
   const result = useAppSelector((state) => selectReactorResultById(state, reactorId));
-  const sizes = useAppSelector(selectReactorSizeReference);
   const period = useAppSelector(selectPeriod);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [hrtError, setHrtError] = useState<string | null>(null);
 
   if (!reactor) return null;
-  const type = reactorTypes[reactor.typeId];
+  const mode = operatingModes[reactor.modeId];
+  const hrt = hrtRangeFor(reactorTypes[reactor.typeId], mode);
+  const reference = `довідка: ${formatRangeOrApprox(mode.reference.min, mode.reference.max)} ${productivityUnit(mode.reference.gas)}`;
 
   const handleName = (text: string) => {
     setNameDraft(text);
@@ -81,7 +67,7 @@ export const ReactorEditor = ({ reactorId }: ReactorEditorProps) => {
   };
 
   const handleHrtText = (text: string) => {
-    const parsed = validate(rangeSchema(type.hrtMinDays, type.hrtMaxDays, 'діб'), text);
+    const parsed = validate(rangeSchema(hrt.minDays, hrt.maxDays, 'діб'), text);
     setHrtError(parsed.ok ? null : parsed.error);
     if (parsed.ok) dispatch(reactorHrtSet({ id: reactor.id, hrtDays: parsed.value }));
   };
@@ -108,47 +94,31 @@ export const ReactorEditor = ({ reactorId }: ReactorEditorProps) => {
         )}
       </section>
 
-      <section className={styles.section}>
-        <h3 id="reactor-type-title" className={styles.title}>
-          Тип
-        </h3>
-        <div className={styles.cards} role="radiogroup" aria-labelledby="reactor-type-title">
-          {REACTOR_TYPE_IDS.map((typeId) => {
-            const t = reactorTypes[typeId];
-            return (
-              <ChoiceCard
-                key={typeId}
-                title={reactorTypeLabels[typeId]}
-                selected={reactor.typeId === typeId}
-                onSelect={() => {
-                  setHrtError(null);
-                  dispatch(reactorTypeChanged({ id: reactor.id, typeId }));
-                }}
-                badges={reactorTypeBadges[typeId].map((badge) => (
-                  <Badge key={badge.kind} kind={badge.kind} text={badge.text} />
-                ))}
-              >
-                СР {range(t.dryMatterMinPercent, t.dryMatterMaxPercent, '%')} · навантаження{' '}
-                {range(t.organicLoadMin, t.organicLoadMax, 'кг ХСК/(м³·добу)')} · HRT{' '}
-                {range(t.hrtMinDays, t.hrtMaxDays, 'діб')} · {heatingText(t)}
-                {reactorTypeNotes[typeId] && (
-                  <>
-                    <br />
-                    {reactorTypeNotes[typeId]}
-                  </>
-                )}
-              </ChoiceCard>
-            );
-          })}
-        </div>
-      </section>
+      <TypePicker
+        idPrefix="reactor"
+        value={reactor.typeId}
+        onChange={(typeId) => {
+          setHrtError(null);
+          dispatch(reactorTypeChanged({ id: reactor.id, typeId }));
+        }}
+      />
+
+      <ModePicker
+        idPrefix="reactor"
+        typeId={reactor.typeId}
+        value={reactor.modeId}
+        onChange={(modeId) => {
+          setHrtError(null);
+          dispatch(reactorModeChanged({ id: reactor.id, modeId }));
+        }}
+      />
 
       <section className={styles.section}>
         <SliderField
           label="Час перебування HRT"
-          adornment={<Badge kind="reference" text="[1], [2]" />}
-          min={type.hrtMinDays}
-          max={type.hrtMaxDays}
+          adornment={<Badge kind="reference" text="таблиця команди" />}
+          min={hrt.minDays}
+          max={hrt.maxDays}
           step={HRT_SLIDER_STEP_DAYS}
           value={reactor.hrtDays}
           onSliderChange={(value) => {
@@ -159,47 +129,16 @@ export const ReactorEditor = ({ reactorId }: ReactorEditorProps) => {
           unit="діб"
           valueText={`${formatNumber(reactor.hrtDays)} діб`}
           error={hrtError}
-          hint={`Діапазон типу: ${range(type.hrtMinDays, type.hrtMaxDays, 'діб')}. Чим менший HRT, тим більше гною реактор переробляє.`}
+          hint={`Діапазон режиму «${operatingModeLabels[reactor.modeId].toLowerCase()}»: ${formatRange(hrt.minDays, hrt.maxDays, 'діб')}. Чим менший HRT, тим більше гною реактор переробляє.`}
         />
-        {type.heatingToggleable ? (
-          <Toggle
-            id="reactor-heating"
-            label="Обігрів реактора взимку"
-            checked={reactor.heated}
-            onChange={(heated) => dispatch(reactorHeatingSet({ id: reactor.id, heated }))}
-          />
-        ) : (
-          <p className={styles.hint}>
-            {type.heated
-              ? 'Обігрів увімкнено — цей тип потребує підігріву.'
-              : 'Без обігріву — цей тип працює без підігріву.'}
-          </p>
-        )}
       </section>
 
-      <section className={styles.section}>
-        <h3 id="reactor-size-title" className={styles.title}>
-          Розмір
-        </h3>
-        <div className={styles.sizeCards} role="radiogroup" aria-labelledby="reactor-size-title">
-          {sizes.map(({ size, geometry, winterHeatLoss }) => {
-            const badge = reactorSizeBadges[size.id];
-            return (
-              <ChoiceCard
-                key={size.id}
-                title={reactorSizeLabels[size.id]}
-                selected={reactor.sizeId === size.id}
-                onSelect={() => dispatch(reactorSizeChanged({ id: reactor.id, sizeId: size.id }))}
-                badges={<Badge kind={badge.kind} text={badge.text} />}
-              >
-                D {formatNumber(size.diameterM)} м
-                <br />V {formatVolume(geometry.volumeM3)}
-                <br />Q взимку {formatPowerW(winterHeatLoss.totalW)}
-              </ChoiceCard>
-            );
-          })}
-        </div>
-      </section>
+      <SizePicker
+        idPrefix="reactor"
+        modeId={reactor.modeId}
+        value={reactor.sizeId}
+        onChange={(sizeId) => dispatch(reactorSizeChanged({ id: reactor.id, sizeId }))}
+      />
 
       {result && (
         <section className={styles.section} aria-label="Розраховані величини реактора">
@@ -218,9 +157,16 @@ export const ReactorEditor = ({ reactorId }: ReactorEditorProps) => {
             />
             <StatCard label="Завантаження" value={result.loadShare} format={shareParts} />
             <StatCard
-              label="Тепловтрати Q взимку"
-              value={result.winterHeatLoss.totalW}
+              label="Продуктивність, модель"
+              value={result.methaneProductivity}
+              format={productivityParts}
+              hint={reference}
+            />
+            <StatCard
+              label={`Тепловтрати Q (${seasonLabels[result.heatLossSeason].toLowerCase()})`}
+              value={result.heatLoss.totalW}
               format={powerParts}
+              hint={result.heated ? 'з обігрівом' : 'без обігріву'}
             />
             <StatCard
               label="E_обігр за період"

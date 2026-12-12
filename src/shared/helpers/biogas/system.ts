@@ -6,6 +6,7 @@ import type {
   Farm,
   FarmId,
   ModelConstants,
+  OperatingModeId,
   Period,
   Reactor,
   ReactorId,
@@ -28,11 +29,11 @@ import {
   safeRatio,
   selfSufficiency,
 } from './energy';
-import { heatingEnergyKWh, reactorHeatLossW, type HeatLossBreakdown } from './heat';
-import { isHeatingPeriod, toPeriod, toPeriodOrNull, winterDaysInPeriod } from './period';
+import { heatingEnergyKWh, NO_HEAT_LOSS, reactorHeatLossW, type HeatLossBreakdown } from './heat';
+import { displaySeason, seasonDaysInPeriod, toPeriod, toPeriodOrNull } from './period';
 import {
   distributeManure,
-  isReactorHeated,
+  methaneProductivity,
   reactorCapacityTPerYear,
   reactorGeometry,
   type ReactorGeometry,
@@ -127,12 +128,23 @@ export type ReactorResult = {
   id: ReactorId;
   name: string;
   typeId: ReactorTypeId;
+  modeId: OperatingModeId;
   sizeId: ReactorSizeId;
   hrtDays: number;
+  /** Tᵢ режиму, °C */
+  innerTempC: number;
+  /** k режиму */
+  yieldFactor: number;
+  /** Обігрів — властивість режиму (психро — без обігріву) */
   heated: boolean;
   geometry: ReactorGeometry;
-  /** Тепловтрати при зимовій температурі (для показу, незалежно від сезону) */
-  winterHeatLoss: HeatLossBreakdown;
+  /** Тепловтрати Q у сезоні heatLossSeason (для року — зима) */
+  heatLoss: HeatLossBreakdown;
+  heatLossSeason: Season;
+  /** Доданки H3 за сезонами періоду: Q_s і доби (для формули) */
+  heatingTerms: HeatingTerm[];
+  /** R14: м³ CH₄/(м³·добу); без гною → null */
+  methaneProductivity: number | null;
   /** Далі — у одиницях вибраного періоду */
   capacityT: number | null;
   inflowT: number;
@@ -141,6 +153,13 @@ export type ReactorResult = {
   loadShare: number | null;
   producedKWh: number;
   heatingKWh: number;
+};
+
+export type HeatingTerm = {
+  season: Season;
+  outdoorTempC: number;
+  heatLossW: number;
+  days: number;
 };
 
 export type FarmResult = {
@@ -172,6 +191,8 @@ export type SystemWarnings = {
   heatingExceedsProduction: boolean;
   /** У системі є реактор з фіксованою плівкою (не для твердого гною) */
   liquidOnlyReactor: boolean;
+  /** Є реактор без обігріву (психро): узимку охолоне — модель цього не враховує */
+  unheatedReactor: boolean;
 };
 
 export type SystemTotals = {
@@ -201,8 +222,6 @@ export type SystemTotals = {
 export type SystemResult = {
   period: Period;
   season: Season;
-  heatingActive: boolean;
-  winterDays: number;
   totals: SystemTotals;
   reactors: ReactorResult[];
   farms: FarmResult[];
@@ -215,7 +234,7 @@ const LIQUID_ONLY_TYPE: ReactorTypeId = 'fixedFilm';
 
 export const simulateSystem = (input: SystemInput): SystemResult => {
   const { farms, catalog, reactors, period, season, allocation, constants } = input;
-  const { energy, heat, reactorTypes, reactorSizes } = constants;
+  const { energy, heat, reactorSizes, operatingModes } = constants;
   const periodConstants = constants.period;
   const p = (valuePerYear: number) => toPeriod(valuePerYear, period, season, periodConstants);
 
@@ -225,21 +244,32 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
   const herd = herdTotals(systemHerd, energy);
 
   // --- Реактори (R1–R11) ---
+  const seasonDays = seasonDaysInPeriod(period, season, periodConstants);
+  const shownSeason = displaySeason(period, season);
   const reactorData = reactors.map((reactor) => {
-    const type = reactorTypes[reactor.typeId];
+    const mode = operatingModes[reactor.modeId];
     const geometry = reactorGeometry(reactorSizes[reactor.sizeId], heat);
-    const heated = isReactorHeated(reactor, type);
+    const lossAt = (s: Season): HeatLossBreakdown =>
+      mode.heated
+        ? reactorHeatLossW(geometry, heat, mode.innerTempC, heat.outdoorTempC[s])
+        : NO_HEAT_LOSS;
     return {
       reactor,
+      mode,
       geometry,
-      heated,
       capacityTPerYear: reactorCapacityTPerYear(
         geometry.volumeM3,
         reactor.hrtDays,
         constants.manureDensityTPerM3,
         periodConstants.daysInYear,
       ),
-      winterHeatLoss: reactorHeatLossW(geometry, heat, heated),
+      heatLoss: lossAt(shownSeason),
+      heatingTerms: seasonDays.map(({ season: s, days }): HeatingTerm => ({
+        season: s,
+        outdoorTempC: heat.outdoorTempC[s],
+        heatLossW: lossAt(s).totalW,
+        days,
+      })),
     };
   });
 
@@ -251,18 +281,13 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
     })),
   );
 
-  // --- Енергія (R12, R13) у річних одиницях ---
-  const producedKWhPerYear = producedEnergyKWh(
-    distribution.processedTPerYear,
-    herd.mixEnergyKWhPerT,
-  );
+  // --- Енергія (R12, R13) у річних одиницях, з k режиму кожного реактора ---
   const maxKWhPerYear = maxEnergyKWh(
-    reactorData.map((r) => r.capacityTPerYear),
+    reactorData.map((r) => ({ capacityT: r.capacityTPerYear, yieldFactor: r.mode.yieldFactor })),
     herd.mixEnergyKWhPerT,
   );
 
   // --- Обігрів (H1–H3) — одразу за період, бо залежить від сезону ---
-  const winterDays = winterDaysInPeriod(period, season, periodConstants);
   const reactorResults = reactorData.map((data, index): ReactorResult => {
     const load = distribution.reactors[index];
     const inflow = load?.inflowTPerYear ?? 0;
@@ -271,27 +296,40 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
       id: data.reactor.id,
       name: data.reactor.name,
       typeId: data.reactor.typeId,
+      modeId: data.mode.id,
       sizeId: data.reactor.sizeId,
       hrtDays: data.reactor.hrtDays,
-      heated: data.heated,
+      innerTempC: data.mode.innerTempC,
+      yieldFactor: data.mode.yieldFactor,
+      heated: data.mode.heated,
       geometry: data.geometry,
-      winterHeatLoss: data.winterHeatLoss,
+      heatLoss: data.heatLoss,
+      heatLossSeason: shownSeason,
+      heatingTerms: data.heatingTerms,
+      methaneProductivity: methaneProductivity(
+        processed,
+        herd.mixMethaneM3PerT,
+        data.mode.yieldFactor,
+        data.geometry.volumeM3,
+        periodConstants.daysInYear,
+      ),
       capacityT: toPeriodOrNull(data.capacityTPerYear, period, season, periodConstants),
       inflowT: p(inflow),
       processedT: p(processed),
       surplusT: p(load?.surplusTPerYear ?? 0),
       loadShare: load?.loadShare ?? null,
-      producedKWh: p(producedEnergyKWh(processed, herd.mixEnergyKWhPerT)),
-      heatingKWh: heatingEnergyKWh(
-        data.winterHeatLoss.totalW,
-        periodConstants.hoursInDay,
-        winterDays,
+      producedKWh: p(producedEnergyKWh(processed, herd.mixEnergyKWhPerT, data.mode.yieldFactor)),
+      // H3: E_обігр = Σ_s Q_s / 1000 · HOURS_IN_DAY · доби сезону s у періоді
+      heatingKWh: data.heatingTerms.reduce(
+        (sum, term) =>
+          sum + heatingEnergyKWh(term.heatLossW, periodConstants.hoursInDay, term.days),
+        0,
       ),
     };
   });
 
   // --- Нетто і K (N1, N2, S1–S3) за період ---
-  const producedKWh = p(producedKWhPerYear);
+  const producedKWh = reactorResults.reduce((sum, r) => sum + r.producedKWh, 0);
   const heatingKWh = reactorResults.reduce((sum, r) => sum + r.heatingKWh, 0);
   const netKWh = netEnergyKWh(producedKWh, heatingKWh);
   const demandKWh = p(farms.reduce((sum, f) => sum + f.consumptionKWhPerYear, 0));
@@ -343,8 +381,6 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
   return {
     period,
     season,
-    heatingActive: isHeatingPeriod(period, season, periodConstants),
-    winterDays,
     totals: {
       mixKWhPerT: herd.mixEnergyKWhPerT,
       manureT: p(herd.manureTPerYear),
@@ -371,6 +407,7 @@ export const simulateSystem = (input: SystemInput): SystemResult => {
       manureSurplus: surplusManureT > 0,
       heatingExceedsProduction: sufficiency.heatingExceedsProduction,
       liquidOnlyReactor: reactors.some((r) => r.typeId === LIQUID_ONLY_TYPE),
+      unheatedReactor: reactorData.some((r) => !r.mode.heated),
     },
   };
 };
@@ -400,7 +437,7 @@ export const sumReactorResults = (reactors: readonly ReactorResult[]): ReactorTo
     processedT: sum((r) => r.processedT),
     surplusT: sum((r) => r.surplusT),
     loadShare: safeRatio(inflow, capacity),
-    heatLossW: sum((r) => r.winterHeatLoss.totalW),
+    heatLossW: sum((r) => r.heatLoss.totalW),
     heatingKWh: sum((r) => r.heatingKWh),
   };
 };

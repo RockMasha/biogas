@@ -20,6 +20,8 @@ export type UiState = {
   editingFarmId: FarmId | null;
   /** Реактор, відкритий у редакторі */
   editingReactorId: ReactorId | null;
+  /** Відкрито діалог «Додати реактор» (тип → режим → розмір) */
+  reactorCreatorOpen: boolean;
   /** Довідник видів тварин відкрито в бічній панелі */
   catalogOpen: boolean;
   /** Вид тварин, кількість якого змінили останнім (підсвітка доданка у формулі) */
@@ -33,6 +35,7 @@ export type UiState = {
 const initialState: UiState = {
   editingFarmId: null,
   editingReactorId: null,
+  reactorCreatorOpen: false,
   catalogOpen: false,
   lastChangedKindId: null,
   view: 'table',
@@ -46,6 +49,7 @@ const TOASTS_MAX = 3;
 const closeEditors = (state: UiState) => {
   state.editingFarmId = null;
   state.editingReactorId = null;
+  state.reactorCreatorOpen = false;
   state.catalogOpen = false;
 };
 
@@ -54,25 +58,22 @@ export const uiSlice = createSlice({
   initialState,
   reducers: {
     farmEditorOpened: (state, action: PayloadAction<FarmId>) => {
+      closeEditors(state);
       state.editingFarmId = action.payload;
-      state.editingReactorId = null;
-      state.catalogOpen = false;
     },
     reactorEditorOpened: (state, action: PayloadAction<ReactorId>) => {
+      closeEditors(state);
       state.editingReactorId = action.payload;
-      state.editingFarmId = null;
-      state.catalogOpen = false;
+    },
+    reactorCreatorOpened: (state) => {
+      closeEditors(state);
+      state.reactorCreatorOpen = true;
     },
     catalogOpened: (state) => {
+      closeEditors(state);
       state.catalogOpen = true;
-      state.editingFarmId = null;
-      state.editingReactorId = null;
     },
-    editorClosed: (state) => {
-      state.editingFarmId = null;
-      state.editingReactorId = null;
-      state.catalogOpen = false;
-    },
+    editorClosed: closeEditors,
     viewSet: (state, action: PayloadAction<SystemView>) => {
       state.view = action.payload;
     },
@@ -95,24 +96,20 @@ export const uiSlice = createSlice({
     builder
       // Нове або клоноване господарство/реактор одразу відкривається в редакторі.
       .addCase(farmAdded, (state, action) => {
+        closeEditors(state);
         state.editingFarmId = action.payload.id;
-        state.editingReactorId = null;
-        state.catalogOpen = false;
       })
       .addCase(farmCloned, (state, action) => {
+        closeEditors(state);
         state.editingFarmId = action.payload.id;
-        state.editingReactorId = null;
-        state.catalogOpen = false;
       })
       .addCase(reactorAdded, (state, action) => {
+        closeEditors(state);
         state.editingReactorId = action.payload.id;
-        state.editingFarmId = null;
-        state.catalogOpen = false;
       })
       .addCase(reactorCloned, (state, action) => {
+        closeEditors(state);
         state.editingReactorId = action.payload.id;
-        state.editingFarmId = null;
-        state.catalogOpen = false;
       })
       .addCase(farmRemoved, (state, action) => {
         if (state.editingFarmId === action.payload) state.editingFarmId = null;
@@ -139,6 +136,7 @@ export const uiSlice = createSlice({
 export const {
   farmEditorOpened,
   reactorEditorOpened,
+  reactorCreatorOpened,
   catalogOpened,
   editorClosed,
   viewSet,

@@ -2,6 +2,8 @@ import type {
   AnimalIcon,
   AnimalKind,
   ArticleAnimalId,
+  ModeCompatibility,
+  OperatingModeId,
   Period,
   ReactorSizeId,
   ReactorTypeId,
@@ -54,6 +56,59 @@ export const reactorTypeLabels: Record<ReactorTypeId, string> = {
   dryFermentation: 'Суха ферментація',
 };
 
+export const OPERATING_MODE_IDS: readonly OperatingModeId[] = [
+  'psychrophilic',
+  'mesophilic',
+  'thermophilic',
+];
+
+export const operatingModeLabels: Record<OperatingModeId, string> = {
+  psychrophilic: 'Психрофільний',
+  mesophilic: 'Мезофільний',
+  thermophilic: 'Термофільний',
+};
+
+export const operatingModeShortLabels: Record<OperatingModeId, string> = {
+  psychrophilic: 'психро',
+  mesophilic: 'мезо',
+  thermophilic: 'термо',
+};
+
+/** Сумісність типу й режиму (таблиця команди, docs/DOMAIN.md, 2.7). */
+export const reactorModeCompatibility: Record<
+  ReactorTypeId,
+  Record<OperatingModeId, ModeCompatibility>
+> = {
+  coveredLagoon: { psychrophilic: 'ok', mesophilic: 'warn', thermophilic: 'blocked' },
+  plugFlow: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'warn' },
+  cstr: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'ok' },
+  fixedFilm: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'warn' },
+  dryFermentation: { psychrophilic: 'blocked', mesophilic: 'ok', thermophilic: 'ok' },
+};
+
+/** Основний режим типу — за замовчуванням при створенні та зміні типу. */
+export const primaryOperatingMode: Record<ReactorTypeId, OperatingModeId> = {
+  coveredLagoon: 'psychrophilic',
+  plugFlow: 'mesophilic',
+  cstr: 'mesophilic',
+  fixedFilm: 'mesophilic',
+  dryFermentation: 'mesophilic',
+};
+
+/** Пояснення для пар тип + режим з позначкою ⚠️ (і примітки для ✅). */
+export const reactorModeNotes: Partial<
+  Record<ReactorTypeId, Partial<Record<OperatingModeId, string>>>
+> = {
+  coveredLagoon: { mesophilic: 'Лагуни зазвичай не гріють — нетиповий режим для цього типу.' },
+  plugFlow: { thermophilic: 'Нетиповий режим для витіснювального реактора.' },
+  fixedFilm: {
+    mesophilic: 'Обігрів обовʼязковий.',
+    thermophilic: 'Нетиповий режим для реактора з фіксованою плівкою.',
+  },
+};
+
+export const SEASON_IDS: readonly Season[] = ['winter', 'spring', 'summer', 'autumn'];
+
 export const REACTOR_SIZE_IDS: readonly ReactorSizeId[] = ['small', 'medium', 'large'];
 
 export const reactorSizeLabels: Record<ReactorSizeId, string> = {
@@ -75,6 +130,6 @@ export const seasonLabels: Record<Season, string> = {
   autumn: 'Осінь',
 };
 
-/** Тип і розмір реактора за замовчуванням (docs/REQUIREMENTS.md, розділ 4). */
+/** Тип і розмір реактора за замовчуванням (docs/REQUIREMENTS.md, розділ 4); режим — основний для типу. */
 export const DEFAULT_REACTOR_TYPE: ReactorTypeId = 'cstr';
 export const DEFAULT_REACTOR_SIZE: ReactorSizeId = 'medium';

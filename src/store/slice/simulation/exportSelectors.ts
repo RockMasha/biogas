@@ -1,6 +1,12 @@
 import { createSelector } from '@reduxjs/toolkit';
-import { reactorSizeLabels, reactorTypeLabels } from '@/shared/consts/dictionaries';
+import {
+  operatingModeLabels,
+  reactorSizeLabels,
+  reactorTypeLabels,
+  seasonLabels,
+} from '@/shared/consts/dictionaries';
 import { W_PER_KW } from '@/shared/consts/units';
+import { displaySeason } from '@/shared/helpers/biogas/period';
 import { formatPlain, periodSuffix } from '@/shared/helpers/format';
 import { kStatus, kStatusLabel } from '@/shared/helpers/status';
 import { selectAnimalKinds } from '../animalCatalog/selectors';
@@ -62,6 +68,9 @@ export const selectReactorTableRows = createSelector(
     const header = [
       'Реактор',
       'Тип',
+      'Режим',
+      'Tᵢ, °C',
+      'k',
       'Розмір',
       'Обігрів',
       'V, м³',
@@ -70,25 +79,31 @@ export const selectReactorTableRows = createSelector(
       `M_r, т${suffix}`,
       `M_оброб, т${suffix}`,
       'Завантаження, %',
-      'Q взимку, кВт',
+      `Q (${seasonLabels[displaySeason(result.period, result.season)].toLowerCase()}), кВт`,
       `E_обігр, кВт·год${suffix}`,
     ];
     const rows = result.reactors.map((r) => [
       r.name,
       reactorTypeLabels[r.typeId],
+      operatingModeLabels[r.modeId],
+      formatPlain(r.innerTempC),
+      formatPlain(r.yieldFactor),
       reactorSizeLabels[r.sizeId],
-      r.heated ? 'так' : 'ні',
+      r.heated ? 'з обігрівом' : 'без обігріву',
       formatPlain(r.geometry.volumeM3, 0),
       formatPlain(r.hrtDays),
       formatPlain(r.capacityT),
       formatPlain(r.inflowT),
       formatPlain(r.processedT),
       percent(r.loadShare === null ? null : r.loadShare * 100),
-      formatPlain(r.winterHeatLoss.totalW / W_PER_KW),
+      formatPlain(r.heatLoss.totalW / W_PER_KW),
       formatPlain(r.heatingKWh),
     ]);
     const total = [
       'Разом',
+      '',
+      '',
+      '',
       '',
       '',
       '',

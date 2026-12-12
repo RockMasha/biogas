@@ -1,11 +1,18 @@
 import { createSelector } from '@reduxjs/toolkit';
 import { REACTOR_SIZE_IDS } from '@/shared/consts/dictionaries';
 import { env } from '@/shared/consts/env';
-import { reactorHeatLossW } from '@/shared/helpers/biogas/heat';
+import { NO_HEAT_LOSS, reactorHeatLossW } from '@/shared/helpers/biogas/heat';
 import { reactorGeometry } from '@/shared/helpers/biogas/reactors';
 import { simulateSystem, sumReactorResults } from '@/shared/helpers/biogas/system';
 import type { ScenarioParts } from '@/shared/helpers/scenario';
-import type { AnimalKindId, FarmId, ModelConstants, ReactorId, SystemView } from '@/types';
+import type {
+  AnimalKindId,
+  FarmId,
+  ModelConstants,
+  OperatingModeId,
+  ReactorId,
+  SystemView,
+} from '@/types';
 import type { AnimalCatalogState } from '../animalCatalog/animalCatalogSlice';
 import { selectAnimalKinds } from '../animalCatalog/selectors';
 import type { FarmsState } from '../farms/farmsSlice';
@@ -56,13 +63,28 @@ export const selectFarmResults = createSelector([selectSystemResult], (r) => r.f
 export const selectReactorResults = createSelector([selectSystemResult], (r) => r.reactors);
 export const selectSpeciesResults = createSelector([selectSystemResult], (r) => r.species);
 
-/** Довідкові величини розмірів реактора (для карток розміру): геометрія і Q взимку. */
-export const selectReactorSizeReference = createSelector([selectModelConstants], (constants) =>
-  REACTOR_SIZE_IDS.map((sizeId) => {
-    const size = constants.reactorSizes[sizeId];
-    const geometry = reactorGeometry(size, constants.heat);
-    return { size, geometry, winterHeatLoss: reactorHeatLossW(geometry, constants.heat, true) };
-  }),
+/**
+ * Довідкові величини розмірів реактора (для карток розміру): геометрія і Q взимку
+ * при Tᵢ вибраного режиму (психро — без обігріву, Q = 0).
+ */
+export const selectReactorSizeReference = createSelector(
+  [selectModelConstants, (_state: State, modeId: OperatingModeId) => modeId],
+  (constants, modeId) => {
+    const mode = constants.operatingModes[modeId];
+    return REACTOR_SIZE_IDS.map((sizeId) => {
+      const size = constants.reactorSizes[sizeId];
+      const geometry = reactorGeometry(size, constants.heat);
+      const winterHeatLoss = mode.heated
+        ? reactorHeatLossW(
+            geometry,
+            constants.heat,
+            mode.innerTempC,
+            constants.heat.outdoorTempC.winter,
+          )
+        : NO_HEAT_LOSS;
+      return { size, geometry, heated: mode.heated, winterHeatLoss };
+    });
+  },
 );
 
 export const selectReactorTotals = createSelector([selectReactorResults], sumReactorResults);
@@ -105,7 +127,7 @@ export const selectEnergyFormula = createSelector(
     methaneEnergyKWhPerM3: constants.energy.methaneEnergyKWhPerM3,
     efficiency: constants.energy.chpElectricEfficiency,
     totals: result.totals,
-    heatingActive: result.heatingActive,
+    reactors: result.reactors,
   }),
 );
 
@@ -124,7 +146,6 @@ export const selectHeatFormulaConstants = createSelector(
   (constants, result) => ({
     heat: constants.heat,
     hoursInDay: constants.period.hoursInDay,
-    winterDays: result.winterDays,
     period: result.period,
   }),
 );

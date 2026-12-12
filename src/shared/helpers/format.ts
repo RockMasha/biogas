@@ -143,6 +143,24 @@ export const powerParts = (watts: number | null | undefined): FormattedParts => 
 export const volumeParts = (m3: number | null | undefined): FormattedParts =>
   isPresent(m3) ? { value: formatNumber(m3), unit: 'м³' } : { value: EMPTY_VALUE, unit: '' };
 
+/** Знаків після коми для продуктивності реактора (0,03–0,65 м³/(м³·добу)) */
+const PRODUCTIVITY_DIGITS = 2;
+
+/** Одиниця продуктивності: біогаз чи метан на 1 м³ реактора за добу. */
+export const productivityUnit = (gas: 'biogas' | 'methane'): string =>
+  gas === 'methane' ? 'м³ CH₄/(м³·добу)' : 'м³ біогазу/(м³·добу)';
+
+export const productivityParts = (value: number | null | undefined): FormattedParts =>
+  isPresent(value)
+    ? { value: formatNumber(value, PRODUCTIVITY_DIGITS), unit: productivityUnit('methane') }
+    : { value: EMPTY_VALUE, unit: '' };
+
+/** Діапазон «0,03–0,15» або одне значення «≈ 0,48». */
+export const formatRangeOrApprox = (min: number, max: number | null): string =>
+  max === null
+    ? `≈ ${formatNumber(min, PRODUCTIVITY_DIGITS)}`
+    : `${formatNumber(min, PRODUCTIVITY_DIGITS)}–${formatNumber(max, PRODUCTIVITY_DIGITS)}`;
+
 const plainFormatters = new Map<number, Intl.NumberFormat>();
 
 /** Число без пробілів між розрядами (для CSV): «12345,6». */

@@ -1,9 +1,13 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { DEFAULT_REACTOR_SIZE, DEFAULT_REACTOR_TYPE } from '@/shared/consts/dictionaries';
-import { reactorTypes } from '@/shared/consts/env';
-import { clampHrtDays } from '@/shared/helpers/biogas/reactors';
+import {
+  DEFAULT_REACTOR_SIZE,
+  DEFAULT_REACTOR_TYPE,
+  primaryOperatingMode,
+} from '@/shared/consts/dictionaries';
+import { operatingModes, reactorTypes } from '@/shared/consts/env';
+import { clampHrtDays, hrtRangeFor, resolveModeId } from '@/shared/helpers/biogas/reactors';
 import { createId } from '@/shared/helpers/id';
-import type { Reactor, ReactorId, ReactorSizeId, ReactorTypeId } from '@/types';
+import type { OperatingModeId, Reactor, ReactorId, ReactorSizeId, ReactorTypeId } from '@/types';
 import { scenarioLoaded, scenarioReset } from '../../actions';
 
 export type ReactorsState = {
@@ -13,21 +17,38 @@ export type ReactorsState = {
 const REACTOR_NAME_PREFIX = 'Реактор';
 const COPY_SUFFIX = '(копія)';
 
-/** Новий реактор — середній, повного перемішування, HRT за замовчуванням. */
-const makeDefaultReactor = (id: ReactorId, index: number): Reactor => {
-  const type = reactorTypes[DEFAULT_REACTOR_TYPE];
+/** Що вибирають у діалозі «Додати реактор»: тип → режим → розмір. */
+export type ReactorConfig = {
+  typeId: ReactorTypeId;
+  modeId: OperatingModeId;
+  sizeId: ReactorSizeId;
+};
+
+export const DEFAULT_REACTOR_CONFIG: ReactorConfig = {
+  typeId: DEFAULT_REACTOR_TYPE,
+  modeId: primaryOperatingMode[DEFAULT_REACTOR_TYPE],
+  sizeId: DEFAULT_REACTOR_SIZE,
+};
+
+/** HRT за замовчуванням для пари тип + режим. */
+const defaultHrtDays = (typeId: ReactorTypeId, modeId: OperatingModeId): number =>
+  hrtRangeFor(reactorTypes[typeId], operatingModes[modeId]).defaultDays;
+
+/** Новий реактор: сумісний режим, HRT за замовчуванням для типу й режиму. */
+const makeReactor = (id: ReactorId, index: number, config: ReactorConfig): Reactor => {
+  const modeId = resolveModeId(config.typeId, config.modeId);
   return {
     id,
     name: `${REACTOR_NAME_PREFIX} ${index + 1}`,
-    typeId: type.id,
-    sizeId: DEFAULT_REACTOR_SIZE,
-    hrtDays: type.hrtDefaultDays,
-    heated: type.heated,
+    typeId: config.typeId,
+    modeId,
+    sizeId: config.sizeId,
+    hrtDays: defaultHrtDays(config.typeId, modeId),
   };
 };
 
 const initialState: ReactorsState = {
-  items: [makeDefaultReactor(createId('reactor'), 0)],
+  items: [makeReactor(createId('reactor'), 0, DEFAULT_REACTOR_CONFIG)],
 };
 
 const findReactor = (state: ReactorsState, id: ReactorId): Reactor | undefined =>
@@ -38,10 +59,10 @@ export const reactorsSlice = createSlice({
   initialState,
   reducers: {
     reactorAdded: {
-      reducer: (state, action: PayloadAction<{ id: ReactorId }>) => {
-        state.items.push(makeDefaultReactor(action.payload.id, state.items.length));
+      reducer: (state, action: PayloadAction<{ id: ReactorId; config: ReactorConfig }>) => {
+        state.items.push(makeReactor(action.payload.id, state.items.length, action.payload.config));
       },
-      prepare: () => ({ payload: { id: createId('reactor') } }),
+      prepare: (config: ReactorConfig) => ({ payload: { id: createId('reactor'), config } }),
     },
     reactorCloned: {
       reducer: (state, action: PayloadAction<{ id: ReactorId; sourceId: ReactorId }>) => {
@@ -62,17 +83,26 @@ export const reactorsSlice = createSlice({
       const reactor = findReactor(state, action.payload.id);
       if (reactor) reactor.name = action.payload.name;
     },
-    /** Новий тип: HRT — середина діапазону, обігрів — за таблицею типу. */
+    /** Новий тип: режим — основний для типу; HRT — за замовчуванням для типу й режиму. */
     reactorTypeChanged: (
       state,
       action: PayloadAction<{ id: ReactorId; typeId: ReactorTypeId }>,
     ) => {
       const reactor = findReactor(state, action.payload.id);
       if (!reactor) return;
-      const type = reactorTypes[action.payload.typeId];
-      reactor.typeId = type.id;
-      reactor.hrtDays = type.hrtDefaultDays;
-      reactor.heated = type.heated;
+      reactor.typeId = action.payload.typeId;
+      reactor.modeId = primaryOperatingMode[reactor.typeId];
+      reactor.hrtDays = defaultHrtDays(reactor.typeId, reactor.modeId);
+    },
+    /** Новий режим (лише сумісний з типом); HRT — за замовчуванням. */
+    reactorModeChanged: (
+      state,
+      action: PayloadAction<{ id: ReactorId; modeId: OperatingModeId }>,
+    ) => {
+      const reactor = findReactor(state, action.payload.id);
+      if (!reactor) return;
+      reactor.modeId = resolveModeId(reactor.typeId, action.payload.modeId);
+      reactor.hrtDays = defaultHrtDays(reactor.typeId, reactor.modeId);
     },
     reactorSizeChanged: (
       state,
@@ -84,14 +114,8 @@ export const reactorsSlice = createSlice({
     reactorHrtSet: (state, action: PayloadAction<{ id: ReactorId; hrtDays: number }>) => {
       const reactor = findReactor(state, action.payload.id);
       if (reactor) {
-        reactor.hrtDays = clampHrtDays(action.payload.hrtDays, reactorTypes[reactor.typeId]);
-      }
-    },
-    /** Перемикач обігріву — лише для типів, де він дозволений (CSTR). */
-    reactorHeatingSet: (state, action: PayloadAction<{ id: ReactorId; heated: boolean }>) => {
-      const reactor = findReactor(state, action.payload.id);
-      if (reactor && reactorTypes[reactor.typeId].heatingToggleable) {
-        reactor.heated = action.payload.heated;
+        const range = hrtRangeFor(reactorTypes[reactor.typeId], operatingModes[reactor.modeId]);
+        reactor.hrtDays = clampHrtDays(action.payload.hrtDays, range);
       }
     },
   },
@@ -111,6 +135,6 @@ export const {
   reactorRenamed,
   reactorTypeChanged,
   reactorSizeChanged,
+  reactorModeChanged,
   reactorHrtSet,
-  reactorHeatingSet,
 } = reactorsSlice.actions;

@@ -3,6 +3,11 @@ import { Badge } from '@/components/moduls/Badge';
 import { SliderField } from '@/components/moduls/SliderField';
 import { Button } from '@/components/ui/Button';
 import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
+import {
+  OPERATING_MODE_IDS,
+  operatingModeShortLabels,
+  SEASON_IDS,
+} from '@/shared/consts/dictionaries';
 import { env } from '@/shared/consts/env';
 import { EFFICIENCY_SLIDER } from '@/shared/consts/ui';
 import { formatNumber } from '@/shared/helpers/format';
@@ -58,13 +63,13 @@ export const AllocationSettings = () => {
       badge: <Badge kind="article" text="зі статті [A]" />,
     },
     {
-      label: 'Tᵢ — у реакторі',
-      value: `${formatNumber(constants.heat.innerTempC)} °C`,
-      badge: <Badge kind="article" text="зі статті [T]" />,
+      label: `Tᵢ — у реакторі (${OPERATING_MODE_IDS.map((id) => operatingModeShortLabels[id]).join(' / ')})`,
+      value: `${OPERATING_MODE_IDS.map((id) => formatNumber(constants.operatingModes[id].innerTempC)).join(' / ')} °C`,
+      badge: <Badge kind="reference" text="таблиця команди" />,
     },
     {
-      label: 'Tₑ — зовні взимку',
-      value: `${formatNumber(constants.heat.winterOutdoorTempC)} °C`,
+      label: 'Tₑ — зовні (зима / весна / літо / осінь)',
+      value: `${SEASON_IDS.map((id) => formatNumber(constants.heat.outdoorTempC[id])).join(' / ')} °C`,
       badge: <Badge kind="assumption" />,
     },
     {
