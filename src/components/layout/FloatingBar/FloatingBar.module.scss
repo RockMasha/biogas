@@ -16,6 +16,7 @@
 .open {
   width: min(560px, calc(100vw - 2 * var(--page-padding)));
   background: var(--color-surface);
+  --input-bg: var(--color-bg);
 }
 
 .toggle {

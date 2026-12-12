@@ -34,6 +34,8 @@
   padding: var(--space-4);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  // Поля на сірій картці — білі, інакше зливаються з фоном
+  --input-bg: var(--color-bg);
 }
 
 // Змінений вид зі статті — підсвічено (DESIGN: без рамок, лише фон)
