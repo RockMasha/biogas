@@ -12,7 +12,7 @@ import {
 import type { Period, Season } from '@/types';
 import styles from './PeriodSeasonSwitcher.module.scss';
 
-const PERIOD_OPTIONS: SegmentOption<Period>[] = (['day', 'month', 'year'] as const).map(
+const PERIOD_OPTIONS: SegmentOption<Period>[] = (['month', 'season', 'year'] as const).map(
   (value) => ({
     value,
     label: periodLabels[value],
@@ -39,7 +39,7 @@ export const PeriodSeasonSwitcher = () => {
       />
       {seasonVisible && (
         <SegmentedControl
-          groupLabel="Сезон"
+          groupLabel="Пора року"
           options={SEASON_OPTIONS}
           value={season}
           onChange={(value) => dispatch(seasonSet(value))}

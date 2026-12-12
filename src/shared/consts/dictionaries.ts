@@ -118,8 +118,8 @@ export const reactorSizeLabels: Record<ReactorSizeId, string> = {
 };
 
 export const periodLabels: Record<Period, string> = {
-  day: 'День',
   month: 'Місяць',
+  season: 'Сезон',
   year: 'Рік',
 };
 

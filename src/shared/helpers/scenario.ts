@@ -17,6 +17,7 @@ import {
   SCENARIO_VERSION,
   type AnimalIcon,
   type AnimalKind,
+  type Period,
   type Scenario,
   type ScenarioError,
 } from '@/types';
@@ -90,7 +91,10 @@ const scenarioSchema = z.object({
   reactors: z.array(reactorSchema),
   animalKinds: z.array(kindSchema),
   simulation: z.object({
-    period: z.enum(['day', 'month', 'year']),
+    // 'day' — зі старих сценаріїв (період «День» прибрано) → місяць
+    period: z
+      .enum(['day', 'month', 'season', 'year'])
+      .transform((p): Period => (p === 'day' ? 'month' : p)),
     season: z.enum(['winter', 'spring', 'summer', 'autumn']),
     allocation: z.enum(['proportional', 'needsFirst']),
     efficiencyOverride: z.number().positive().max(1).nullable(),

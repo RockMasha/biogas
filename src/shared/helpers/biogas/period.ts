@@ -3,7 +3,7 @@ import type { Period, PeriodConstants, Season } from '@/types';
 
 // Перерахунок річних величин на період (docs/DOMAIN.md, 1.5).
 
-/** X_рік → X за період: рік — як є; місяць — / MONTHS · k; день — / DAYS · k. */
+/** X_рік → X за період: рік — як є; місяць — / MONTHS · k; сезон — / (кількість сезонів) · k. */
 export const toPeriod = (
   valuePerYear: number,
   period: Period,
@@ -16,8 +16,8 @@ export const toPeriod = (
       return valuePerYear;
     case 'month':
       return (valuePerYear / constants.monthsInYear) * seasonFactor;
-    case 'day':
-      return (valuePerYear / constants.daysInYear) * seasonFactor;
+    case 'season':
+      return (valuePerYear / SEASON_IDS.length) * seasonFactor;
   }
 };
 
@@ -37,7 +37,8 @@ export type SeasonDays = {
 
 /**
  * Доби кожного сезону в періоді (для обігріву, H3).
- * Рік — 4 сезони по DAYS_IN_YEAR / 4; місяць — DAYS_IN_YEAR / MONTHS вибраного сезону; день — 1.
+ * Рік — 4 сезони по DAYS_IN_YEAR / 4; сезон — DAYS_IN_YEAR / 4 вибраного сезону;
+ * місяць — DAYS_IN_YEAR / MONTHS вибраного сезону.
  */
 export const seasonDaysInPeriod = (
   period: Period,
@@ -49,8 +50,8 @@ export const seasonDaysInPeriod = (
       return SEASON_IDS.map((s) => ({ season: s, days: constants.daysInYear / SEASON_IDS.length }));
     case 'month':
       return [{ season, days: constants.daysInYear / constants.monthsInYear }];
-    case 'day':
-      return [{ season, days: 1 }];
+    case 'season':
+      return [{ season, days: constants.daysInYear / SEASON_IDS.length }];
   }
 };
 

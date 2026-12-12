@@ -38,8 +38,8 @@ export const formatInteger = (value: number | null | undefined): string => forma
 
 /** Суфікс одиниці періоду. */
 export const periodSuffix: Record<Period, string> = {
-  day: '/добу',
   month: '/міс',
+  season: '/сезон',
   year: '/рік',
 };
 

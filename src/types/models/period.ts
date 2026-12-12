@@ -1,4 +1,5 @@
-export type Period = 'day' | 'month' | 'year';
+/** Період показу: місяць, сезон (3 місяці, чверть року) або рік. */
+export type Period = 'month' | 'season' | 'year';
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 
