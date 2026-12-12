@@ -20,7 +20,7 @@ export const AnimalCatalog = () => {
     <div className={styles.catalog}>
       <section className={styles.section} aria-labelledby="catalog-article">
         <h3 id="catalog-article" className={styles.title}>
-          Зі статті [A]
+          Зі статті
         </h3>
         <p className={styles.hint}>
           Параметри можна змінити для експерименту; змінене значення позначено, його можна

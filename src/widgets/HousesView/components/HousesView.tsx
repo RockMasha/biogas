@@ -69,9 +69,6 @@ export const HousesView = () => {
                     {formatEnergy(totals.heatingKWh, scene.period)} · K ={' '}
                     {formatPercent(totals.selfSufficiencyPercent)}
                   </p>
-                  <p>
-                    Джерела: [A] Vaskina et al., SSRN 5115686 · [T] Teleszewski & Żukowski, 2018
-                  </p>
                 </div>
               )}
             </>

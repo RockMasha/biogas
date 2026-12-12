@@ -26,7 +26,7 @@ export const ARTICLE_ANIMAL_IDS: readonly ArticleAnimalId[] = [
   'sheepGoats',
 ];
 
-export const ARTICLE_SOURCE = '[A] Vaskina et al., SSRN 5115686';
+export const ARTICLE_SOURCE = 'Vaskina et al., SSRN 5115686';
 
 /** Довідник видів за замовчуванням: 4 види зі статті. */
 export const defaultAnimalKinds: AnimalKind[] = ARTICLE_ANIMAL_IDS.map((id) => ({

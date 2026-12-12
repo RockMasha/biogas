@@ -13,7 +13,7 @@ const defaultText: Record<BadgeKind, string> = {
 
 type BadgeProps = {
   kind: BadgeKind;
-  /** Інший текст (напр. «[1], [2]» або «зі статті [T]») */
+  /** Інший текст (напр. «таблиця команди» або «k — припущення») */
   text?: string;
   /** Повна назва джерела — показується при наведенні */
   source?: string;

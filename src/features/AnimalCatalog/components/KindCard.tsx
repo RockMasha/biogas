@@ -71,7 +71,7 @@ export const KindCard = ({ kind, modified, usage }: KindCardProps) => {
         ) : modified ? (
           <Badge kind="assumption" text="змінено" />
         ) : (
-          <Badge kind="article" text="зі статті [A]" source={kind.source} />
+          <Badge kind="article" text="зі статті" source={kind.source} />
         )}
       </header>
 

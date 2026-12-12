@@ -60,7 +60,7 @@ export const AllocationSettings = () => {
     {
       label: 'q — енергія метану',
       value: `${formatNumber(constants.energy.methaneEnergyKWhPerM3, 3)} кВт·год/м³`,
-      badge: <Badge kind="article" text="зі статті [A]" />,
+      badge: <Badge kind="article" text="зі статті" />,
     },
     {
       label: `Tᵢ — у реакторі (${OPERATING_MODE_IDS.map((id) => operatingModeShortLabels[id]).join(' / ')})`,
@@ -75,7 +75,7 @@ export const AllocationSettings = () => {
     {
       label: 'T_ґр — ґрунт',
       value: `${formatNumber(constants.heat.groundTempC)} °C`,
-      badge: <Badge kind="article" text="зі статті [T]" />,
+      badge: <Badge kind="article" text="зі статті" />,
     },
     {
       label: 'ρ — густина гною',
@@ -116,7 +116,7 @@ export const AllocationSettings = () => {
           adornment={
             <Badge
               kind={isDefaultEfficiency ? 'article' : 'assumption'}
-              text={isDefaultEfficiency ? 'зі статті [A]' : 'змінено'}
+              text={isDefaultEfficiency ? 'зі статті' : 'змінено'}
             />
           }
           min={EFFICIENCY_SLIDER.min}

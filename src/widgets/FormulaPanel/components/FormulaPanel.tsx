@@ -64,8 +64,8 @@ export const FormulaPanel = () => {
           Формула
         </h2>
         <span className={styles.badges}>
-          <Badge kind="article" text="F1–F4 [A]" />
-          <Badge kind="article" text="H1–H3 [T]" />
+          <Badge kind="article" text="F1–F4 зі статті" />
+          <Badge kind="article" text="H1–H3 зі статті" />
         </span>
       </div>
 
