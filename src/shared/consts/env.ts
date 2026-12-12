@@ -60,6 +60,7 @@ const animalKeys = {
 } as const satisfies Record<ArticleAnimalId, string>;
 
 const sizeKeys = {
+  extraSmall: 'EXTRA_SMALL',
   small: 'SMALL',
   medium: 'MEDIUM',
   large: 'LARGE',

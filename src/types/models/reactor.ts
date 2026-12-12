@@ -1,6 +1,6 @@
 export type ReactorTypeId = 'coveredLagoon' | 'plugFlow' | 'cstr' | 'fixedFilm' | 'dryFermentation';
 
-export type ReactorSizeId = 'small' | 'medium' | 'large';
+export type ReactorSizeId = 'extraSmall' | 'small' | 'medium' | 'large';
 
 /** Режим роботи реактора (docs/DOMAIN.md, 1.2 і 2.7). */
 export type OperatingModeId = 'psychrophilic' | 'mesophilic' | 'thermophilic';

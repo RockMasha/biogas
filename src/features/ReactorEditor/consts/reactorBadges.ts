@@ -24,8 +24,9 @@ export const operatingModeBadges: Record<OperatingModeId, BadgeSpec[]> = {
   thermophilic: [{ kind: 'reference', text: '[4]' }],
 };
 
-/** Великий розмір — реактор зі статті [T]; малий і середній — припущення. */
+/** Великий розмір — реактор зі статті [T]; дуже малий, малий і середній — припущення. */
 export const reactorSizeBadges: Record<ReactorSizeId, BadgeSpec> = {
+  extraSmall: { kind: 'assumption' },
   small: { kind: 'assumption' },
   medium: { kind: 'assumption' },
   large: { kind: 'article', text: 'зі статті [T]' },

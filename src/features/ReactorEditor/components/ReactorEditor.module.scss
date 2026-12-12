@@ -39,7 +39,8 @@
 
 .sizeCards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  // 4 розміри — сітка 2×2, щоб картки не стискались у вузькій шухляді
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 

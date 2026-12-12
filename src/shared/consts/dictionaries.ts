@@ -109,9 +109,15 @@ export const reactorModeNotes: Partial<
 
 export const SEASON_IDS: readonly Season[] = ['winter', 'spring', 'summer', 'autumn'];
 
-export const REACTOR_SIZE_IDS: readonly ReactorSizeId[] = ['small', 'medium', 'large'];
+export const REACTOR_SIZE_IDS: readonly ReactorSizeId[] = [
+  'extraSmall',
+  'small',
+  'medium',
+  'large',
+];
 
 export const reactorSizeLabels: Record<ReactorSizeId, string> = {
+  extraSmall: 'Дуже малий',
   small: 'Малий',
   medium: 'Середній',
   large: 'Великий',

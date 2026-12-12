@@ -65,6 +65,8 @@ interface ImportMetaEnv {
   readonly VITE_MODE_THERMOPHILIC_REF_PRODUCTIVITY_MIN?: string;
   readonly VITE_MODE_THERMOPHILIC_REF_PRODUCTIVITY_MAX?: string;
   readonly VITE_MODE_THERMOPHILIC_REF_GAS?: string;
+  readonly VITE_REACTOR_EXTRA_SMALL_DIAMETER_M?: string;
+  readonly VITE_REACTOR_EXTRA_SMALL_HEIGHT_M?: string;
   readonly VITE_REACTOR_SMALL_DIAMETER_M?: string;
   readonly VITE_REACTOR_SMALL_HEIGHT_M?: string;
   readonly VITE_REACTOR_MEDIUM_DIAMETER_M?: string;
