@@ -17,7 +17,7 @@ export const DEFAULT_SCENARIO_NAME = 'Мій сценарій';
 const initialState: SimulationState = {
   period: 'year',
   season: 'winter',
-  allocation: 'proportional',
+  allocation: 'needsFirst',
   efficiencyOverride: null,
   scenarioName: DEFAULT_SCENARIO_NAME,
 };
